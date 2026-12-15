@@ -14,8 +14,14 @@ const actividades = [
   { id: "13", titulo: "Cartonería", modulo: "Módulo 1", fecha: "2026-10-08", descripcion: "Ejercicio integrador maquetando una estructura web completa.", ruta: "catrinas/index.html" },
   { id: "14", titulo: "Galeria de imágenes", modulo: "Módulo 1", fecha: "2026-10-08", descripcion: "Ejercicio integrador maquetando una estructura web completa.", ruta: "galeria-imagenes/index.html" },
   { id: "15", titulo: "Lista de tareas", modulo: "Módulo 1", fecha: "2026-10-29", descripcion: "Ejercicio integrador maquetando una estructura web completa.", ruta: "lista-de-tareas/index.html" },
-  { id: "16", titulo: "Practica de EventListeners en Java Script", modulo: "Módulo 1", fecha: "2026-10-29", descripcion: "Ejercicio integrador maquetando una estructura web completa.", ruta: "event-listeners/index.html" }
+  { id: "16", titulo: "Practica de EventListeners en Java Script", modulo: "Módulo 1", fecha: "2026-10-29", descripcion: "Ejercicio integrador maquetando una estructura web completa.", ruta: "event-listeners/index.html" },
+  { id: "17", titulo: "Canvas", modulo: "Módulo 1", fecha: "2026-11-12", descripcion: "Ejercicio integrador maquetando una estructura web completa.", ruta: "canvas/index.html"},
+  { id: "18", titulo: "Funciones en JavaScript", modulo: "Módulo 1", fecha: "2026-11-24", descripcion: "Ejercicios básicos de JavaScript integrando funciones.", ruta: "ejercicios-funciones/index.html"},
+  { id: "19", titulo: "Mis Películas Favoritas", modulo: "Módulo 1", fecha: "2026-12-02", descripcion: "Mis películas favoritas.", ruta: "mis-pelis-favoritas/index.html"},
+  { id: "20", titulo: "Mi Cartelera de Cine", modulo: "Módulo 1", fecha: "2026-12-09", descripcion: "Cartelera de cine.", ruta: "cine/index.html"}
 ];
+
+let rutaActualProyecto = "";
 
 function cargarTarjetas(lista = actividades) {
   const container = document.getElementById("cardsContainer");
@@ -42,7 +48,7 @@ function cargarTarjetas(lista = actividades) {
       </div>
       
       <div class="card-buttons">
-        <button class="btn-open" onclick="abrirModal('${act.titulo}', '${act.ruta}', '${act.id}')">
+        <button class="btn-open" onclick="abrirModal('${act.titulo}', '${act.ruta}')">
           Abrir Ejercicio ✨
         </button>
       </div>
@@ -51,49 +57,22 @@ function cargarTarjetas(lista = actividades) {
   });
 }
 
-function abrirModal(titulo, ruta, id) {
+function abrirModal(titulo, ruta) {
   const modalTitle = document.getElementById("modalTitle");
   const projectIframe = document.getElementById("projectIframe");
-  const codeContent = document.getElementById("codeContent");
   const modalOverlay = document.getElementById("modalOverlay");
 
   if (modalTitle) modalTitle.innerText = titulo;
   if (projectIframe) projectIframe.src = ruta;
+  
+  rutaActualProyecto = ruta;
 
-  // Extraemos el código completo desde la etiqueta <template> correspondiente en el HTML
-  const template = document.getElementById(`code-${id}`);
-  if (codeContent && template) {
-    codeContent.textContent = template.innerHTML.trim();
-  } else if (codeContent) {
-    codeContent.textContent = "Código no disponible.";
-  }
-
-  cambiarPestana('preview');
   if (modalOverlay) modalOverlay.style.display = "flex";
 }
 
-function cambiarPestana(tipo) {
-  const panePreview = document.getElementById("panePreview");
-  const paneCode = document.getElementById("paneCode");
-  const btnPrev = document.getElementById("tabPreviewBtn");
-  const btnCode = document.getElementById("tabCodeBtn");
-
-  if (tipo === 'preview') {
-    panePreview.classList.add("active");
-    paneCode.classList.remove("active");
-    btnPrev.classList.add("active");
-    btnCode.classList.remove("active");
-  } else {
-    paneCode.classList.add("active");
-    panePreview.classList.remove("active");
-    btnCode.classList.add("active");
-    btnPrev.classList.remove("active");
-    
-    // Aplica los colores de Prism.js de forma garantizada
-    const codeEl = document.getElementById("codeContent");
-    if (codeEl && window.Prism) {
-      Prism.highlightElement(codeEl);
-    }
+function abrirEnGrande() {
+  if (rutaActualProyecto) {
+    window.open(rutaActualProyecto, '_blank');
   }
 }
 
@@ -103,6 +82,7 @@ function cerrarModal() {
 
   if (modalOverlay) modalOverlay.style.display = "none";
   if (projectIframe) projectIframe.src = "";
+  rutaActualProyecto = "";
 }
 
 function filtrarActividades() {
