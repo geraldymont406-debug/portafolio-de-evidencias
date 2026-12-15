@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ejercicios Básicos de JavaScript</title>
+    <style>
+        /* Estilos modernos y limpios que combinan con tu portafolio */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f6f0fb 0%, #e9dff5 100%);
+            color: #2c2c2c;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 100%;
+            max-width: 600px;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(108, 52, 131, 0.1);
+            text-align: center;
+        }
+
+        h1 {
+            color: #5b2c6f;
+            font-size: 26px;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+
+        p.subtitle {
+            color: #7f8c8d;
+            font-size: 15px;
+            margin-bottom: 30px;
+        }
+
+        .menu-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .exercise-btn {
+            background-color: #fcf9fd;
+            color: #4a235a;
+            border: 2px solid #d7bde2;
+            padding: 16px 20px;
+            font-size: 16px;
+            font-weight: 500;
+            border-radius: 10px;
+            cursor: pointer;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.25s ease-in-out;
+        }
+
+        .exercise-btn:hover {
+            background-color: #6c3483;
+            color: #ffffff;
+            border-color: #6c3483;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(108, 52, 131, 0.2);
+        }
+
+        .exercise-btn::after {
+            content: "▶";
+            font-size: 12px;
+            opacity: 0.6;
+            transition: transform 0.2s;
+        }
+
+        .exercise-btn:hover::after {
+            opacity: 1;
+            transform: translateX(3px);
+        }
+
+        /* Pie de página sutil */
+        .footer {
+            margin-top: 20px;
+            font-size: 13px;
+            color: #95a5a6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Módulo de JavaScript</h1>
+        <p class="subtitle">Selecciona un ejercicio interactivo para ejecutarlo:</p>
+
+        <div class="menu-grid">
+            <!-- Títulos descriptivos basados en lo que hace cada código -->
+            <button class="exercise-btn" onclick="ejecutarSaludoConsola()">👋 Saludo en Consola (Nombre de usuario)</button>
+            <button class="exercise-btn" onclick="ejecutarListaFrutas()">🍎 Arreglo de Frutas (Máximo 5)</button>
+            <button class="exercise-btn" onclick="ejecutarParImpar()">🔢 Determinar Número Par o Impar</button>
+            <button class="exercise-btn" onclick="ejecutarSecuenciaNumeros()">📈 Secuencia Numérica (Hasta el dato ingresado)</button>
+            <button class="exercise-btn" onclick="ejecutarSumaPositivosNegativos()">➕ Suma de Positivos y Negativos</button>
+        </div>
+
+        <div class="footer">
+            Portafolio de Evidencias - Dayani
+        </div>
+    </div>
+
+    <!-- Enlazamos tus archivos de JavaScript independientes -->
+    <script src="ejercicio1.js"></script>
+    <script src="ejercicio2.js"></script>
+    <script src="ejercicio3.js"></script>
+    <script src="ejercicio4.js"></script>
+    <script src="ejercicio5.js"></script>
+</body>
+</html>
