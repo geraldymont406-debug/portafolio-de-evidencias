@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EcoRecicla Pro - Sistema Integral de Reciclaje</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b',
+                            950: '#022c22'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js para Estadísticas -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.8); }
+        ::-webkit-scrollbar-thumb { background: rgba(16, 185, 129, 0.4); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(16, 185, 129, 0.7); }
+        @media print {
+            body * { visibility: hidden; }
+            #printable-ticket, #printable-ticket * { visibility: visible; }
+            #printable-ticket { position: absolute; left: 0; top: 0; width: 100%; background: white !important; color: black !important; }
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col antialiased selection:bg-brand-500 selection:text-white">
+
+    <!-- TOAST NOTIFICATIONS CONTAINER -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="bg-slate-900/90 backdrop-blur border-b border-slate-800 sticky top-0 z-30 transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo & Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="bg-gradient-to-tr from-brand-600 to-emerald-400 p-2.5 rounded-xl shadow-lg shadow-brand-500/20 text-white">
+                        <i class="fa-solid fa-recycle text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="font-bold text-lg tracking-tight text-white flex items-center gap-2">
+                            EcoRecicla <span class="text-[10px] px-2 py-0.5 rounded-full bg-brand-500/20 text-brand-400 font-semibold border border-brand-500/30">PRO PWA</span>
+                        </span>
+                        <p class="text-xs text-slate-400 hidden sm:block">Centro de Acopio & Gestión Inteligente</p>
+                    </div>
+                </div>
+
+                <!-- Network & Role Control -->
+                <div class="flex items-center gap-3">
+                    <!-- Network Status -->
+                    <span id="net-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span id="net-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></i></span>
+                        <span id="net-text">Online / PWA Ready</span>
+                    </span>
+
+                    <!-- Role Switcher Button -->
+                    <button onclick="openRoleModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700/80 border border-slate-700 text-slate-200 transition text-xs sm:text-sm font-medium shadow-sm active:scale-95">
+                        <i id="role-icon" class="fa-solid fa-user text-brand-400"></i>
+                        <span>Rol: <strong id="current-role-name" class="text-white capitalize">Cliente</strong></span>
+                        <i class="fa-solid fa-chevron-down text-slate-400 text-xs ml-1"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN APP CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-6">
+
+        <!-- NAVIGATION TABS -->
+        <nav class="flex overflow-x-auto space-x-2 border-b border-slate-800 pb-2 scrollbar-none" id="main-nav-tabs">
+            <button onclick="switchTab('tab-pos')" id="btn-tab-pos" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition text-brand-400 bg-brand-500/10 border border-brand-500/30 whitespace-nowrap">
+                <i class="fa-solid fa-scale-balanced"></i> Pesaje & Caja (Operador)
+            </button>
+            <button onclick="switchTab('tab-catalog')" id="btn-tab-catalog" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition text-slate-400 hover:text-slate-200 hover:bg-slate-900 whitespace-nowrap">
+                <i class="fa-solid fa-tags"></i> Precios & Lealtad (Cliente)
+            </button>
+            <button onclick="switchTab('tab-admin')" id="btn-tab-admin" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition text-slate-400 hover:text-slate-200 hover:bg-slate-900 whitespace-nowrap">
+                <i class="fa-solid fa-chart-pie"></i> Admin & Finanzas (Admin)
+            </button>
+            <button onclick="switchTab('tab-database')" id="btn-tab-database" class="tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition text-slate-400 hover:text-slate-200 hover:bg-slate-900 whitespace-nowrap">
+                <i class="fa-solid fa-database"></i> DB Studio & DDL
+            </button>
+        </nav>
+
+        <!-- ================= TAB 1: PESAJE & CAJA (OPERADOR & ADMIN) ================= -->
+        <section id="tab-pos" class="tab-content flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Formulario de Pesaje Avanzado -->
+            <div class="lg:col-span-7 bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 flex flex-col justify-between shadow-xl">
+                <div>
+                    <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-5">
+                        <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-cart-arrow-down text-brand-400"></i> Nueva Entrada de Material por Pesaje
+                        </h2>
+                        <span class="text-xs text-slate-400">Folio: <strong id="pos-folio-display" class="text-brand-400 font-mono">#0001</strong></span>
+                    </div>
+
+                    <form id="pos-form" onsubmit="addPosItem(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <!-- Cliente / Proveedor -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Cliente Frecuente / Proveedor</label>
+                                <select id="pos-client-select" onchange="checkClientLoyalty()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <option value="PUBLICO">Público General</option>
+                                </select>
+                            </div>
+                            <!-- Seleccionar Material -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Material Reciclable</label>
+                                <select id="pos-material-select" onchange="updatePosCalculations()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                                    <!-- Populated dynamically -->
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+                            <!-- Peso Bruto -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Peso Bruto</label>
+                                <input type="number" step="0.1" min="0.1" id="pos-bruto" required oninput="updatePosCalculations()" placeholder="0.0" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <!-- Tara (Bulto/Contenedor) -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Tara / Descuento</label>
+                                <input type="number" step="0.1" min="0" id="pos-tara" value="0.0" oninput="updatePosCalculations()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white font-mono focus:outline-none focus:ring-2 focus:ring-brand-500">
+                            </div>
+                            <!-- Precio Unitario -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Precio / Kg</label>
+                                <input type="number" id="pos-unit-price" readonly class="w-full bg-slate-950/80 border border-slate-900 rounded-xl px-3 py-2.5 text-sm text-slate-300 font-mono cursor-not-allowed">
+                            </div>
+                            <!-- Subtotal Net -->
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Subtotal Item</label>
+                                <input type="text" id="pos-subtotal" readonly value="$0.00" class="w-full bg-brand-950/30 border border-brand-500/30 rounded-xl px-3 py-2.5 text-sm text-brand-400 font-mono font-bold">
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium rounded-xl transition flex items-center justify-center gap-2 text-sm shadow-md active:scale-[0.99]">
+                            <i class="fa-solid fa-plus-circle text-brand-400"></i> Agregar Material al Ticket Actual
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Resumen Actual del Ticket & Checkout -->
+                <div class="mt-6 pt-4 border-t border-slate-800">
+                    <div class="flex justify-between items-center mb-3">
+                        <span class="text-xs uppercase tracking-wider font-semibold text-slate-400">Items en Ticket Activo</span>
+                        <button onclick="clearPosTicket()" class="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1">
+                            <i class="fa-solid fa-trash"></i> Vaciar
+                        </button>
+                    </div>
+
+                    <div class="max-h-36 overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60 p-2 mb-4">
+                        <table class="w-full text-left text-xs">
+                            <thead>
+                                <tr class="text-slate-400 border-b border-slate-900">
+                                    <th class="p-2">Material</th>
+                                    <th class="p-2">Neto (kg)</th>
+                                    <th class="p-2">$/kg</th>
+                                    <th class="p-2 text-right">Subtotal</th>
+                                    <th class="p-2 text-center">Quitar</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pos-ticket-tbody" class="divide-y divide-slate-900">
+                                <tr><td colspan="5" class="p-4 text-center text-slate-500 italic">No hay materiales pesados en este ticket</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Método de Pago</label>
+                            <select id="pos-payment-method" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                                <option value="Efectivo">Efectivo en Caja</option>
+                                <option value="Transferencia">Transferencia Bancaria SPEI</option>
+                            </select>
+                        </div>
+                        <div class="flex items-end">
+                            <div class="w-full bg-slate-950/80 p-2 rounded-xl border border-slate-800 flex justify-between items-center px-3">
+                                <span class="text-xs text-slate-400">Puntos a Ganar:</span>
+                                <span id="pos-eco-points" class="text-emerald-400 font-bold font-mono text-sm">0 Pts</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between bg-slate-950 p-4 rounded-xl border border-slate-800">
+                        <div>
+                            <p class="text-xs text-slate-400">Total a Pagar al Cliente:</p>
+                            <p id="pos-grand-total" class="text-2xl font-bold text-emerald-400 font-mono">$0.00 MXN</p>
+                        </div>
+                        <button onclick="finalizeTransaction()" class="px-6 py-3 bg-brand-600 hover:bg-brand-500 text-white font-semibold rounded-xl transition shadow-lg shadow-brand-600/30 flex items-center gap-2 active:scale-95">
+                            <i class="fa-solid fa-cash-register"></i> Pagar & Imprimir Ticket
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vista Previa de Ticket Térmico & Control de Caja Chica -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                <!-- Ticket Preview Card -->
+                <div class="bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 flex flex-col justify-between shadow-xl">
+                    <div>
+                        <h3 class="text-sm font-semibold text-white mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-receipt text-slate-400"></i> Vista Previa Ticket Térmico
+                        </h3>
+                        <div id="printable-ticket" class="bg-amber-50 text-slate-900 p-4 rounded-lg shadow-inner font-mono text-xs leading-relaxed space-y-2 border border-amber-200">
+                            <div class="text-center border-b border-dashed border-slate-400 pb-2">
+                                <h4 class="font-bold text-sm uppercase">ECORECICLA PRO S.A.</h4>
+                                <p class="text-[10px] text-slate-600">RFC: ECR-240510-PRO</p>
+                                <p class="text-[10px] text-slate-600">Blvd. Ecológico #102, Zona Industrial</p>
+                            </div>
+                            <div class="flex justify-between text-[11px]">
+                                <span id="ticket-folio">FOLIO: #0001</span>
+                                <span id="ticket-date">--/--/----</span>
+                            </div>
+                            <div class="text-[11px] border-b border-dashed border-slate-400 pb-1">
+                                <span id="ticket-client">CLIENTE: PÚBLICO GENERAL</span>
+                            </div>
+                            <table class="w-full text-left my-2">
+                                <thead>
+                                    <tr class="border-b border-slate-300 text-[10px]">
+                                        <th class="py-1">MATERIAL</th>
+                                        <th class="py-1 text-center">NETO</th>
+                                        <th class="py-1 text-right">TOTAL</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="ticket-tbody">
+                                    <tr><td colspan="3" class="py-3 text-center text-slate-400 italic">Sin ítems en espera...</td></tr>
+                                </tbody>
+                            </table>
+                            <div class="border-t border-dashed border-slate-400 pt-2 flex justify-between font-bold text-xs">
+                                <span>TOTAL PAGADO:</span>
+                                <span id="ticket-total">$0.00</span>
+                            </div>
+                            <div class="text-center pt-2 text-[10px] text-slate-500 border-t border-dashed border-slate-300">
+                                <p>¡Gracias por reciclar con nosotros!</p>
+                                <p>Conserve su ticket para acumular eco-puntos.</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 flex gap-2">
+                        <button onclick="window.print()" class="flex-1 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-medium transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-print"></i> Imprimir Recibo
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Caja Chica y Retiros / Ingresos -->
+                <div class="bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 shadow-xl">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="text-sm font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-vault text-brand-400"></i> Control de Caja Chica
+                        </h3>
+                        <span id="caja-saldo-badge" class="text-xs font-mono font-bold text-emerald-400">$10,000.00</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="openCajaModal('INGRESO')" class="py-2 px-3 bg-emerald-950/40 hover:bg-emerald-900/40 border border-emerald-500/30 text-emerald-300 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-arrow-down"></i> Ingresar Efectivo
+                        </button>
+                        <button onclick="openCajaModal('EGRESO')" class="py-2 px-3 bg-rose-950/40 hover:bg-rose-900/40 border border-rose-500/30 text-rose-300 rounded-xl text-xs font-medium transition flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-arrow-up"></i> Registrar Retiro
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 2: PRECIOS & LEALTAD (CLIENTE) ================= -->
+        <section id="tab-catalog" class="tab-content hidden space-y-6">
+            <!-- Banner promocional -->
+            <div class="bg-gradient-to-r from-brand-900/60 to-slate-900 border border-brand-500/30 rounded-2xl p-6 relative overflow-hidden shadow-lg">
+                <div class="relative z-10 max-w-2xl">
+                    <h2 class="text-2xl font-bold text-white mb-2">Cotizador y Programa de Lealtad EcoRecicla</h2>
+                    <p class="text-slate-300 text-sm">Consulta nuestros precios vigentes por kilogramo de material, calcula tus ganancias estimadas y regístrate en nuestro programa de lealtad para canjear eco-puntos por premios en efectivo o ecológicos.</p>
+                </div>
+                <i class="fa-solid fa-seedling absolute -right-4 -bottom-6 text-9xl text-brand-500/10"></i>
+            </div>
+
+            <!-- Grid de Precios & Calculadora -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Precios Catalogo -->
+                <div class="lg:col-span-8 space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-brand-400"></i> Precios Vigentes por Kilogramo
+                        </h3>
+                        <input type="text" id="catalog-search" oninput="filterCatalog()" placeholder="Buscar material..." class="bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-200 focus:outline-none focus:ring-1 focus:ring-brand-500">
+                    </div>
+                    <div id="catalog-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                        <!-- Dynamic Material Cards -->
+                    </div>
+                </div>
+
+                <!-- Calculadora & Registro Lealtad -->
+                <div class="lg:col-span-4 space-y-6">
+                    <div class="bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 shadow-xl">
+                        <h3 class="text-base font-semibold text-white mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-calculator text-brand-400"></i> Simulador de Ganancias
+                        </h3>
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Material</label>
+                                <select id="calc-material" onchange="runCalculator()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white">
+                                    <!-- Options -->
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Cantidad estimada (Kg)</label>
+                                <input type="number" id="calc-weight" value="15" min="1" step="0.5" oninput="runCalculator()" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono">
+                            </div>
+                            <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-2">
+                                <div class="flex justify-between text-xs text-slate-400">
+                                    <span>Precio por Kg:</span>
+                                    <span id="calc-unit-price" class="font-mono text-slate-200">$0.00</span>
+                                </div>
+                                <div class="flex justify-between text-xs text-slate-400">
+                                    <span>CO2 Evitado Aprox:</span>
+                                    <span id="calc-co2" class="text-emerald-400 font-medium">0 kg</span>
+                                </div>
+                                <div class="border-t border-slate-900 pt-2 flex justify-between items-center">
+                                    <span class="text-xs text-slate-300 font-semibold">Ganancia Estimada:</span>
+                                    <span id="calc-total" class="text-xl font-bold text-brand-400 font-mono">$0.00</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Lealtad / Registro Cliente -->
+                    <div class="bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 shadow-xl">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-award text-amber-400"></i> Club Eco-Lealtad
+                            </h3>
+                            <button onclick="openClientModal()" class="px-2.5 py-1 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium">
+                                <i class="fa-solid fa-user-plus"></i> Registrarse
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 mb-3">Consulta tus eco-puntos acumulados ingresando tu teléfono o nombre:</p>
+                        <div class="flex gap-2">
+                            <input type="text" id="loyalty-query" placeholder="Teléfono o Nombre" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white">
+                            <button onclick="queryLoyaltyPoints()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs">Consultar</button>
+                        </div>
+                        <div id="loyalty-result" class="mt-3 text-xs text-slate-300"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 3: ADMIN & FINANZAS ================= -->
+        <section id="tab-admin" class="tab-content hidden space-y-6">
+            <!-- Admin Lock Banner -->
+            <div id="admin-lock-banner" class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <i class="fa-solid fa-shield-halved text-amber-400 text-xl"></i>
+                    <div>
+                        <p class="text-xs font-semibold text-amber-300">Panel de Administración Protegido</p>
+                        <p class="text-[11px] text-slate-400">Se requiere contraseña de Administrador (1234) para modificar precios, ver arqueo de caja y exportar reportes.</p>
+                    </div>
+                </div>
+                <button onclick="promptRoleChange('admin')" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-xs rounded-lg">
+                    Desbloquear Admin
+                </button>
+            </div>
+
+            <!-- KPIs Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+                <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">Ingresos / Pagos Totales</p>
+                        <h4 id="admin-stat-payout" class="text-xl font-bold text-emerald-400 font-mono mt-1">$0.00</h4>
+                    </div>
+                    <div class="p-3 bg-emerald-500/10 rounded-xl text-emerald-400"><i class="fa-solid fa-wallet text-xl"></i></div>
+                </div>
+                <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">Volumen Recolectado</p>
+                        <h4 id="admin-stat-weight" class="text-xl font-bold text-brand-400 font-mono mt-1">0.0 KG</h4>
+                    </div>
+                    <div class="p-3 bg-brand-500/10 rounded-xl text-brand-400"><i class="fa-solid fa-weight-scale text-xl"></i></div>
+                </div>
+                <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">Transacciones</p>
+                        <h4 id="admin-stat-tx" class="text-xl font-bold text-sky-400 font-mono mt-1">0</h4>
+                    </div>
+                    <div class="p-3 bg-sky-500/10 rounded-xl text-sky-400"><i class="fa-solid fa-receipt text-xl"></i></div>
+                </div>
+                <div class="bg-slate-900/60 border border-slate-800 p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                        <p class="text-xs text-slate-400 font-medium">Saldo Actual Caja</p>
+                        <h4 id="admin-stat-caja" class="text-xl font-bold text-amber-400 font-mono mt-1">$10,000.00</h4>
+                    </div>
+                    <div class="p-3 bg-amber-500/10 rounded-xl text-amber-400"><i class="fa-solid fa-vault text-xl"></i></div>
+                </div>
+            </div>
+
+            <!-- Gráficos Estadísticos con Chart.js -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 shadow-xl">
+                    <h3 class="text-sm font-semibold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-line text-brand-400"></i> Tendencia de Pagos por Transacción
+                    </h3>
+                    <div class="h-64"><canvas id="salesChart"></canvas></div>
+                </div>
+                <div class="bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 shadow-xl">
+                    <h3 class="text-sm font-semibold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie text-brand-400"></i> Volumen Recolectado por Material (Kg)
+                    </h3>
+                    <div class="h-64"><canvas id="materialsChart"></canvas></div>
+                </div>
+            </div>
+
+            <!-- Gestión de Tarifas de Materiales -->
+            <div class="bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 shadow-xl">
+                <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+                    <h3 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-sliders text-brand-400"></i> Configuración de Tarifas & Precios
+                    </h3>
+                    <button onclick="openMaterialModal()" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-lg text-xs font-medium flex items-center gap-1.5">
+                        <i class="fa-solid fa-plus"></i> Nuevo Material
+                    </button>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="text-slate-400 border-b border-slate-800">
+                                <th class="p-3">Código</th>
+                                <th class="p-3">Material</th>
+                                <th class="p-3">Categoría</th>
+                                <th class="p-3">Precio Compra ($/Kg)</th>
+                                <th class="p-3 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-materials-tbody" class="divide-y divide-slate-900">
+                            <!-- Dynamic rows -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB 4: DATABASE & DDL STUDIO ================= -->
+        <section id="tab-database" class="tab-content hidden space-y-6">
+            <div class="bg-slate-900/60 backdrop-blur rounded-2xl p-5 border border-slate-800 shadow-xl space-y-6">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                        <h2 class="text-lg font-semibold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-database text-brand-400"></i> DB Studio & Esquema Relacional DDL
+                        </h2>
+                        <p class="text-xs text-slate-400">Motor IndexedDB local con soporte transaccional completo y respaldo JSON.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="exportDatabaseJSON()" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-medium flex items-center gap-1.5">
+                            <i class="fa-solid fa-download"></i> Exportar Base de Datos (JSON)
+                        </button>
+                        <button onclick="resetDatabase()" class="px-3 py-2 bg-rose-950/40 hover:bg-rose-900/60 text-rose-200 border border-rose-800/50 rounded-xl text-xs font-medium flex items-center gap-1.5">
+                            <i class="fa-solid fa-rotate-left"></i> Resetear Datos
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DDL Script Viewer -->
+                <div>
+                    <h3 class="text-xs uppercase font-semibold text-brand-400 mb-2 tracking-wider flex items-center gap-2">
+                        <i class="fa-solid fa-code"></i> DDL SQL Script - Esquema de Tablas
+                    </h3>
+                    <pre class="bg-slate-950 p-4 rounded-xl border border-slate-900 font-mono text-xs text-emerald-400 overflow-x-auto leading-relaxed">
+-- BASE DE DATOS: ECORECICLA_PRO (IndexedDB Relational Engine)
+
+CREATE TABLE usuarios (
+    id_rol VARCHAR(20) PRIMARY KEY,
+    nombre VARCHAR(50) NOT NULL,
+    pin_hash VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE materiales (
+    id_material VARCHAR(20) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    categoria VARCHAR(50),
+    precio_por_kg DECIMAL(10,2) NOT NULL,
+    icon VARCHAR(50)
+);
+
+CREATE TABLE clientes_fieles (
+    id_cliente VARCHAR(30) PRIMARY KEY,
+    nombre VARCHAR(100) NOT NULL,
+    telefono VARCHAR(20) UNIQUE NOT NULL,
+    puntos INTEGER DEFAULT 0
+);
+
+CREATE TABLE transacciones (
+    id_transaccion VARCHAR(30) PRIMARY KEY,
+    folio VARCHAR(20) UNIQUE NOT NULL,
+    fecha DATETIME DEFAULT CURRENT_TIMESTAMP,
+    cliente VARCHAR(100) NOT NULL,
+    total DECIMAL(10,2) NOT NULL,
+    metodo_pago VARCHAR(30) DEFAULT 'Efectivo'
+);
+
+CREATE TABLE caja_movimientos (
+    id_movimiento VARCHAR(30) PRIMARY KEY,
+    tipo VARCHAR(20) NOT NULL, -- INGRESO / EGRESO
+    monto DECIMAL(10,2) NOT NULL,
+    concepto TEXT,
+    fecha DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+                    </pre>
+                </div>
+
+                <!-- Tablas Inspector Explorer -->
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-xs uppercase font-semibold text-slate-300 tracking-wider flex items-center gap-2">
+                            <i class="fa-solid fa-table"></i> Explorador de Registros (IndexedDB)
+                        </h3>
+                        <div class="flex gap-2">
+                            <button onclick="renderDbInspector('materiales')" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-md text-xs text-slate-200">materiales</button>
+                            <button onclick="renderDbInspector('transacciones')" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-md text-xs text-slate-200">transacciones</button>
+                            <button onclick="renderDbInspector('clientes_fieles')" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-md text-xs text-slate-200">clientes_fieles</button>
+                            <button onclick="renderDbInspector('caja_movimientos')" class="px-3 py-1 bg-slate-800 hover:bg-slate-700 rounded-md text-xs text-slate-200">caja_movimientos</button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 rounded-xl border border-slate-900 p-3 overflow-x-auto">
+                        <table class="w-full text-left font-mono text-xs">
+                            <thead id="db-inspector-head" class="text-slate-400 border-b border-slate-900"></thead>
+                            <tbody id="db-inspector-body" class="divide-y divide-slate-950 text-slate-300"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- MODAL: CAMBIO DE ROL / PIN -->
+    <div id="modal-role" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-user-lock text-brand-400"></i> Autenticación y Cambio de Rol
+                </h3>
+                <button onclick="closeRoleModal()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <p class="text-xs text-slate-300">Seleccione el rol deseado en la terminal:</p>
+            <div class="space-y-2">
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950/60 cursor-pointer hover:border-brand-500/50">
+                    <input type="radio" name="target_role" value="cliente" checked onchange="togglePinBox()" class="accent-brand-500">
+                    <div>
+                        <p class="text-sm font-semibold text-white">Cliente / Público</p>
+                        <p class="text-[11px] text-slate-400">Consulta de precios, calculadora y programa de lealtad.</p>
+                    </div>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950/60 cursor-pointer hover:border-brand-500/50">
+                    <input type="radio" name="target_role" value="operador" onchange="togglePinBox()" class="accent-brand-500">
+                    <div>
+                        <p class="text-sm font-semibold text-white">Operador / Cajero (PIN: 0000)</p>
+                        <p class="text-[11px] text-slate-400">Módulo de pesaje, caja y emisión de tickets.</p>
+                    </div>
+                </label>
+                <label class="flex items-center gap-3 p-3 rounded-xl border border-slate-800 bg-slate-950/60 cursor-pointer hover:border-brand-500/50">
+                    <input type="radio" name="target_role" value="admin" onchange="togglePinBox()" class="accent-brand-500">
+                    <div>
+                        <p class="text-sm font-semibold text-white">Administrador (PIN: 1234)</p>
+                        <p class="text-[11px] text-slate-400">Gestión de tarifas, finanzas, estadísticas y DB Studio.</p>
+                    </div>
+                </label>
+            </div>
+            <div id="pin-box" class="hidden space-y-1 pt-2">
+                <label class="block text-xs font-medium text-slate-300">Ingrese PIN de Acceso</label>
+                <input type="password" id="role-pin" placeholder="****" maxlength="6" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-center tracking-widest text-lg font-mono text-white focus:outline-none focus:ring-2 focus:ring-brand-500">
+            </div>
+            <div class="flex gap-3 pt-3">
+                <button onclick="closeRoleModal()" class="flex-1 py-2.5 bg-slate-800 text-slate-200 rounded-xl text-xs font-medium">Cancelar</button>
+                <button onclick="confirmRoleSwitch()" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-brand-600/30">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: REGISTRO CLIENTE LEALTAD -->
+    <div id="modal-client" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-user-plus text-brand-400"></i> Nuevo Cliente en Eco-Lealtad
+                </h3>
+                <button onclick="closeClientModal()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveClientLoyalty(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Nombre Completo</label>
+                    <input type="text" id="client-name" required placeholder="Ej. María González" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Teléfono Móvil (ID)</label>
+                    <input type="tel" id="client-phone" required placeholder="5512345678" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono">
+                </div>
+                <div class="flex gap-3 pt-3">
+                    <button type="button" onclick="closeClientModal()" class="flex-1 py-2.5 bg-slate-800 text-slate-200 rounded-xl text-xs">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs shadow-lg shadow-brand-600/30">Registrar Cliente</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: GASTOS / CAJA CHICA -->
+    <div id="modal-caja" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 id="caja-modal-title" class="text-base font-bold text-white">Movimiento de Caja Chica</h3>
+                <button onclick="closeCajaModal()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveCajaMovement(event)" class="space-y-3">
+                <input type="hidden" id="caja-tipo">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Monto ($ MXN)</label>
+                    <input type="number" step="0.5" id="caja-monto" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Concepto / Motivo</label>
+                    <input type="text" id="caja-concepto" required placeholder="Ej. Pago de luz / Compra suministros" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div class="flex gap-3 pt-3">
+                    <button type="button" onclick="closeCajaModal()" class="flex-1 py-2.5 bg-slate-800 text-slate-200 rounded-xl text-xs">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs">Guardar Movimiento</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: NUEVO / EDITAR MATERIAL -->
+    <div id="modal-material" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center border-b border-slate-800 pb-3">
+                <h3 class="text-base font-bold text-white">Configurar Material / Tarifa</h3>
+                <button onclick="closeMaterialModal()" class="text-slate-400 hover:text-slate-200"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            <form onsubmit="saveMaterialRecord(event)" class="space-y-3">
+                <input type="hidden" id="mat-id">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Nombre del Material</label>
+                    <input type="text" id="mat-name" required placeholder="Ej. Aluminio Limpio" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Categoría</label>
+                        <select id="mat-cat" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white">
+                            <option value="Metales">Metales</option>
+                            <option value="Plásticos">Plásticos</option>
+                            <option value="Papel/Cartón">Papel/Cartón</option>
+                            <option value="Vidrio">Vidrio</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Precio por Kg ($)</label>
+                        <input type="number" step="0.5" id="mat-price" required placeholder="0.00" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-white font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Icono FontAwesome</label>
+                    <input type="text" id="mat-icon" value="fa-cube" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-300 font-mono">
+                </div>
+                <div class="flex gap-3 pt-3">
+                    <button type="button" onclick="closeMaterialModal()" class="flex-1 py-2.5 bg-slate-800 text-slate-200 rounded-xl text-xs">Cancelar</button>
+                    <button type="submit" class="flex-1 py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-bold rounded-xl text-xs">Guardar Cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        const DEFAULT_MATERIALS = [
+            { id_material: 'MAT-01', nombre: 'Aluminio Bote', categoria: 'Metales', precio_por_kg: 25.00, icon: 'fa-wine-can' },
+            { id_material: 'MAT-02', nombre: 'Cobre Primera', categoria: 'Metales', precio_por_kg: 145.00, icon: 'fa-bolt' },
+            { id_material: 'MAT-03', nombre: 'PET Transparente', categoria: 'Plásticos', precio_por_kg: 8.00, icon: 'fa-bottle-water' },
+            { id_material: 'MAT-04', nombre: 'Cartón Corrugado', categoria: 'Papel/Cartón', precio_por_kg: 3.00, icon: 'fa-box' },
+            { id_material: 'MAT-05', nombre: 'Vidrio Verde/Ámbar', categoria: 'Vidrio', precio_por_kg: 1.50, icon: 'fa-glass-water' }
+        ];
+
+        const ROLES_PIN = { cliente: null, operador: '0000', admin: '1234' };
+        let currentRole = 'cliente';
+        let dbInstance = null;
+        let materialsList = [];
+        let transactionsList = [];
+        let clientsList = [];
+        let cajaMovsList = [];
+        let posTicketItems = [];
+        let salesChartInstance = null;
+        let materialsChartInstance = null;
+
+        // INIT INDEXEDDB
+        function initIndexedDB() {
+            return new Promise((resolve) => {
+                const req = indexedDB.open("EcoReciclaProDB", 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains("materiales")) {
+                        const s1 = db.createObjectStore("materiales", { keyPath: "id_material" });
+                        DEFAULT_MATERIALS.forEach(m => s1.add(m));
+                    }
+                    if (!db.objectStoreNames.contains("transacciones")) db.createObjectStore("transacciones", { keyPath: "id_transaccion" });
+                    if (!db.objectStoreNames.contains("clientes_fieles")) db.createObjectStore("clientes_fieles", { keyPath: "id_cliente" });
+                    if (!db.objectStoreNames.contains("caja_movimientos")) db.createObjectStore("caja_movimientos", { keyPath: "id_movimiento" });
+                };
+                req.onsuccess = (e) => {
+                    dbInstance = e.target.result;
+                    loadAllDataFromDB().then(resolve);
+                };
+                req.onerror = () => {
+                    initLocalStorageFallback();
+                    resolve();
+                };
+            });
+        }
+
+        function initLocalStorageFallback() {
+            if (!localStorage.getItem("eco_materiales")) localStorage.setItem("eco_materiales", JSON.stringify(DEFAULT_MATERIALS));
+            if (!localStorage.getItem("eco_transacciones")) localStorage.setItem("eco_transacciones", JSON.stringify([]));
+            if (!localStorage.getItem("eco_clientes")) localStorage.setItem("eco_clientes", JSON.stringify([]));
+            if (!localStorage.getItem("eco_caja")) localStorage.setItem("eco_caja", JSON.stringify([]));
+            loadDataFromLocalStorage();
+        }
+
+        async function loadAllDataFromDB() {
+            if (!dbInstance) return loadDataFromLocalStorage();
+            materialsList = await getAllStore("materiales");
+            transactionsList = await getAllStore("transacciones");
+            clientsList = await getAllStore("clientes_fieles");
+            cajaMovsList = await getAllStore("caja_movimientos");
+            if (materialsList.length === 0) materialsList = DEFAULT_MATERIALS;
+            refreshAllUI();
+        }
+
+        function loadDataFromLocalStorage() {
+            materialsList = JSON.parse(localStorage.getItem("eco_materiales") || "[]");
+            transactionsList = JSON.parse(localStorage.getItem("eco_transacciones") || "[]");
+            clientsList = JSON.parse(localStorage.getItem("eco_clientes") || "[]");
+            cajaMovsList = JSON.parse(localStorage.getItem("eco_caja") || "[]");
+            refreshAllUI();
+        }
+
+        function getAllStore(storeName) {
+            return new Promise((resolve) => {
+                const tx = dbInstance.transaction(storeName, "readonly");
+                const req = tx.objectStore(storeName).getAll();
+                req.onsuccess = () => resolve(req.result || []);
+                req.onerror = () => resolve([]);
+            });
+        }
+
+        function saveRecord(storeName, record) {
+            if (dbInstance) {
+                const tx = dbInstance.transaction(storeName, "readwrite");
+                tx.objectStore(storeName).put(record);
+            }
+            if (storeName === 'materiales') {
+                const idx = materialsList.findIndex(m => m.id_material === record.id_material);
+                if (idx >= 0) materialsList[idx] = record; else materialsList.push(record);
+                localStorage.setItem("eco_materiales", JSON.stringify(materialsList));
+            } else if (storeName === 'transacciones') {
+                transactionsList.push(record);
+                localStorage.setItem("eco_transacciones", JSON.stringify(transactionsList));
+            } else if (storeName === 'clientes_fieles') {
+                const idx = clientsList.findIndex(c => c.id_cliente === record.id_cliente);
+                if (idx >= 0) clientsList[idx] = record; else clientsList.push(record);
+                localStorage.setItem("eco_clientes", JSON.stringify(clientsList));
+            } else if (storeName === 'caja_movimientos') {
+                cajaMovsList.push(record);
+                localStorage.setItem("eco_caja", JSON.stringify(cajaMovsList));
+            }
+            refreshAllUI();
+        }
+
+        // UI REFRESH
+        function refreshAllUI() {
+            populateSelects();
+            renderCatalogGrid();
+            renderAdminMaterialsTable();
+            renderAdminStats();
+            renderCajaBalance();
+            renderCharts();
+            renderDbInspector('materiales');
+            updateFolio();
+        }
+
+        function populateSelects() {
+            const posMat = document.getElementById('pos-material-select');
+            const calcMat = document.getElementById('calc-material');
+            const posClient = document.getElementById('pos-client-select');
+
+            posMat.innerHTML = '';
+            calcMat.innerHTML = '';
+            posClient.innerHTML = '<option value="PUBLICO">Público General</option>';
+
+            materialsList.forEach(m => {
+                posMat.innerHTML += `<option value="${m.id_material}">${m.nombre} ($${m.precio_por_kg.toFixed(2)}/kg)</option>`;
+                calcMat.innerHTML += `<option value="${m.id_material}">${m.nombre}</option>`;
+            });
+
+            clientsList.forEach(c => {
+                posClient.innerHTML += `<option value="${c.nombre}">${c.nombre} (${c.puntos} pts)</option>`;
+            });
+
+            updatePosCalculations();
+            runCalculator();
+        }
+
+        function updatePosCalculations() {
+            const id = document.getElementById('pos-material-select').value;
+            const mat = materialsList.find(m => m.id_material === id);
+            const bruto = parseFloat(document.getElementById('pos-bruto').value) || 0;
+            const tara = parseFloat(document.getElementById('pos-tara').value) || 0;
+            const neto = Math.max(0, bruto - tara);
+
+            if (mat) {
+                document.getElementById('pos-unit-price').value = mat.precio_por_kg.toFixed(2);
+                const sub = neto * mat.precio_por_kg;
+                document.getElementById('pos-subtotal').value = `$${sub.toFixed(2)}`;
+            }
+        }
+
+        function addPosItem(e) {
+            e.preventDefault();
+            const id = document.getElementById('pos-material-select').value;
+            const mat = materialsList.find(m => m.id_material === id);
+            const bruto = parseFloat(document.getElementById('pos-bruto').value);
+            const tara = parseFloat(document.getElementById('pos-tara').value);
+            const neto = Math.max(0, bruto - tara);
+
+            if (!mat || neto <= 0) return;
+
+            const subtotal = neto * mat.precio_por_kg;
+            posTicketItems.push({
+                id_material: mat.id_material,
+                nombre: mat.nombre,
+                neto: neto,
+                precio: mat.precio_por_kg,
+                subtotal: subtotal
+            });
+
+            document.getElementById('pos-bruto').value = '';
+            document.getElementById('pos-tara').value = '0.0';
+            renderPosTicket();
+            showToast("Material agregado al ticket", "success");
+        }
+
+        function renderPosTicket() {
+            const tbody = document.getElementById('pos-ticket-tbody');
+            const ticketTbody = document.getElementById('ticket-tbody');
+            tbody.innerHTML = '';
+            ticketTbody.innerHTML = '';
+
+            let grandTotal = 0;
+            let totalPoints = 0;
+
+            if (posTicketItems.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-slate-500 italic">No hay materiales pesados en este ticket</td></tr>`;
+                ticketTbody.innerHTML = `<tr><td colspan="3" class="py-3 text-center text-slate-400 italic">Sin ítems en espera...</td></tr>`;
+            } else {
+                posTicketItems.forEach((item, idx) => {
+                    grandTotal += item.subtotal;
+                    totalPoints += Math.floor(item.neto * 2); // 2 puntos por kg reciclado
+
+                    tbody.innerHTML += `
+                        <tr class="text-slate-200">
+                            <td class="p-2 font-medium">${item.nombre}</td>
+                            <td class="p-2 font-mono">${item.neto.toFixed(1)} kg</td>
+                            <td class="p-2 font-mono">$${item.precio.toFixed(2)}</td>
+                            <td class="p-2 text-right font-mono font-bold text-brand-400">$${item.subtotal.toFixed(2)}</td>
+                            <td class="p-2 text-center">
+                                <button onclick="removePosItem(${idx})" class="text-rose-400 hover:text-rose-300"><i class="fa-solid fa-xmark"></i></button>
+                            </td>
+                        </tr>
+                    `;
+
+                    ticketTbody.innerHTML += `
+                        <tr>
+                            <td class="py-1">${item.nombre}</td>
+                            <td class="py-1 text-center">${item.neto.toFixed(1)}kg</td>
+                            <td class="py-1 text-right">$${item.subtotal.toFixed(2)}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            const clientName = document.getElementById('pos-client-select').value;
+            document.getElementById('pos-grand-total').textContent = `$${grandTotal.toFixed(2)} MXN`;
+            document.getElementById('pos-eco-points').textContent = `${totalPoints} Pts`;
+            document.getElementById('ticket-total').textContent = `$${grandTotal.toFixed(2)}`;
+            document.getElementById('ticket-client').textContent = `CLIENTE: ${clientName.toUpperCase()}`;
+            document.getElementById('ticket-date').textContent = new Date().toLocaleDateString();
+        }
+
+        function removePosItem(idx) {
+            posTicketItems.splice(idx, 1);
+            renderPosTicket();
+        }
+
+        function clearPosTicket() {
+            posTicketItems = [];
+            renderPosTicket();
+        }
+
+        function finalizeTransaction() {
+            if (posTicketItems.length === 0) return showToast("El ticket está vacío", "error");
+
+            const clientName = document.getElementById('pos-client-select').value;
+            const paymentMethod = document.getElementById('pos-payment-method').value;
+            const total = posTicketItems.reduce((acc, curr) => acc + curr.subtotal, 0);
+            const folio = '#' + String(transactionsList.length + 1).padStart(4, '0');
+
+            const txRecord = {
+                id_transaccion: 'TX-' + Date.now(),
+                folio: folio,
+                fecha: new Date().toISOString(),
+                cliente: clientName,
+                total: total,
+                metodo_pago: paymentMethod,
+                detalles: [...posTicketItems]
+            };
+
+            saveRecord('transacciones', txRecord);
+
+            // Sumar puntos si el cliente está registrado
+            if (clientName !== 'PUBLICO') {
+                const clientObj = clientsList.find(c => c.nombre === clientName);
+                if (clientObj) {
+                    const earned = posTicketItems.reduce((acc, curr) => acc + Math.floor(curr.neto * 2), 0);
+                    clientObj.puntos += earned;
+                    saveRecord('clientes_fieles', clientObj);
+                }
+            }
+
+            showToast(`Transacción ${folio} completada con éxito`, "success");
+            posTicketItems = [];
+            renderPosTicket();
+            updateFolio();
+        }
+
+        function updateFolio() {
+            const next = '#' + String(transactionsList.length + 1).padStart(4, '0');
+            document.getElementById('pos-folio-display').textContent = next;
+            document.getElementById('ticket-folio').textContent = `FOLIO: ${next}`;
+        }
+
+        // CATALOG & CALCULATOR
+        function renderCatalogGrid() {
+            const grid = document.getElementById('catalog-grid');
+            grid.innerHTML = '';
+            materialsList.forEach(m => {
+                grid.innerHTML += `
+                    <div class="bg-slate-900/60 backdrop-blur border border-slate-800 p-4 rounded-xl flex items-center justify-between shadow-lg">
+                        <div class="flex items-center gap-3">
+                            <div class="p-3 bg-brand-500/10 text-brand-400 rounded-xl text-xl">
+                                <i class="fa-solid ${m.icon || 'fa-recycle'}"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-white text-sm">${m.nombre}</h4>
+                                <span class="text-[11px] text-slate-400">${m.categoria}</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-lg font-bold text-emerald-400 font-mono">$${m.precio_por_kg.toFixed(2)}</span>
+                            <span class="block text-[10px] text-slate-500">por kg</span>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function runCalculator() {
+            const id = document.getElementById('calc-material').value;
+            const weight = parseFloat(document.getElementById('calc-weight').value) || 0;
+            const mat = materialsList.find(m => m.id_material === id);
+            if (mat) {
+                const total = mat.precio_por_kg * weight;
+                const co2 = (weight * 1.6).toFixed(1);
+                document.getElementById('calc-unit-price').textContent = `$${mat.precio_por_kg.toFixed(2)} / kg`;
+                document.getElementById('calc-co2').textContent = `${co2} kg CO2`;
+                document.getElementById('calc-total').textContent = `$${total.toFixed(2)}`;
+            }
+        }
+
+        // LOYALTY
+        function queryLoyaltyPoints() {
+            const q = document.getElementById('loyalty-query').value.trim().toLowerCase();
+            const resDiv = document.getElementById('loyalty-result');
+            const found = clientsList.find(c => c.nombre.toLowerCase().includes(q) || c.telefono.includes(q));
+            if (found) {
+                resDiv.innerHTML = `<div class="p-3 bg-emerald-950/40 border border-emerald-500/30 rounded-xl text-emerald-300">Cliente: <strong>${found.nombre}</strong><br>Eco-Puntos Disponibles: <span class="font-bold text-emerald-400 font-mono text-sm">${found.puntos} Pts</span></div>`;
+            } else {
+                resDiv.innerHTML = `<div class="p-3 bg-rose-950/40 border border-rose-500/30 rounded-xl text-rose-300">Cliente no encontrado. Regístrese en el botón superior.</div>`;
+            }
+        }
+
+        // CAJA CHICA
+        function renderCajaBalance() {
+            let saldo = 10000; // Saldo inicial base
+            cajaMovsList.forEach(m => {
+                if (m.tipo === 'INGRESO') saldo += m.monto;
+                if (m.tipo === 'EGRESO') saldo -= m.monto;
+            });
+            document.getElementById('caja-saldo-badge').textContent = `$${saldo.toFixed(2)}`;
+            document.getElementById('admin-stat-caja').textContent = `$${saldo.toFixed(2)}`;
+        }
+
+        function openCajaModal(tipo) {
+            if (currentRole !== 'admin' && currentRole !== 'operador') return promptRoleChange('operador');
+            document.getElementById('caja-tipo').value = tipo;
+            document.getElementById('caja-modal-title').textContent = tipo === 'INGRESO' ? 'Registrar Ingreso a Caja' : 'Registrar Retiro de Caja Chica';
+            document.getElementById('caja-monto').value = '';
+            document.getElementById('caja-concepto').value = '';
+            document.getElementById('modal-caja').classList.remove('hidden');
+        }
+
+        function closeCajaModal() { document.getElementById('modal-caja').classList.add('hidden'); }
+
+        function saveCajaMovement(e) {
+            e.preventDefault();
+            const mov = {
+                id_movimiento: 'MOV-' + Date.now(),
+                tipo: document.getElementById('caja-tipo').value,
+                monto: parseFloat(document.getElementById('caja-monto').value),
+                concepto: document.getElementById('caja-concepto').value,
+                fecha: new Date().toISOString()
+            };
+            saveRecord('caja_movimientos', mov);
+            closeCajaModal();
+            showToast("Movimiento de caja registrado", "success");
+        }
+
+        // ADMIN & CHARTS
+        function renderAdminStats() {
+            const totalPayout = transactionsList.reduce((acc, t) => acc + t.total, 0);
+            let totalWeight = 0;
+            transactionsList.forEach(t => { if (t.detalles) t.detalles.forEach(d => totalWeight += d.neto); });
+
+            document.getElementById('admin-stat-payout').textContent = `$${totalPayout.toFixed(2)}`;
+            document.getElementById('admin-stat-weight').textContent = `${totalWeight.toFixed(1)} KG`;
+            document.getElementById('admin-stat-tx').textContent = transactionsList.length;
+        }
+
+        function renderCharts() {
+            const ctxSales = document.getElementById('salesChart').getContext('2d');
+            const ctxMat = document.getElementById('materialsChart').getContext('2d');
+
+            const labels = transactionsList.map(t => t.folio);
+            const dataSales = transactionsList.map(t => t.total);
+
+            if (salesChartInstance) salesChartInstance.destroy();
+            salesChartInstance = new Chart(ctxSales, {
+                type: 'line',
+                data: {
+                    labels: labels.length ? labels : ['#0000'],
+                    datasets: [{ label: 'Monto ($ MXN)', data: dataSales.length ? dataSales : [0], borderColor: '#10b981', backgroundColor: 'rgba(16, 185, 129, 0.1)', fill: true, tension: 0.3 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // Materiales volumen
+            let matVol = {};
+            materialsList.forEach(m => matVol[m.nombre] = 0);
+            transactionsList.forEach(t => {
+                if (t.detalles) t.detalles.forEach(d => { if (matVol[d.nombre] !== undefined) matVol[d.nombre] += d.neto; });
+            });
+
+            if (materialsChartInstance) materialsChartInstance.destroy();
+            materialsChartInstance = new Chart(ctxMat, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(matVol),
+                    datasets: [{ data: Object.values(matVol), backgroundColor: ['#10b981', '#3b82f6', '#f59e0b', '#ec4899', '#8b5cf6'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function renderAdminMaterialsTable() {
+            const tbody = document.getElementById('admin-materials-tbody');
+            tbody.innerHTML = '';
+            materialsList.forEach(m => {
+                tbody.innerHTML += `
+                    <tr class="text-slate-200">
+                        <td class="p-3 font-mono text-slate-400">${m.id_material}</td>
+                        <td class="p-3 font-medium flex items-center gap-2"><i class="fa-solid ${m.icon} text-brand-400"></i> ${m.nombre}</td>
+                        <td class="p-3 text-slate-400">${m.categoria}</td>
+                        <td class="p-3 font-mono font-bold text-emerald-400">$${m.precio_por_kg.toFixed(2)}</td>
+                        <td class="p-3 text-right">
+                            <button onclick="editMaterial('${m.id_material}')" class="px-2 py-1 bg-slate-800 hover:bg-slate-700 rounded text-slate-200 text-xs">Editar</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function openMaterialModal() {
+            if (currentRole !== 'admin') return promptRoleChange('admin');
+            document.getElementById('mat-id').value = '';
+            document.getElementById('mat-name').value = '';
+            document.getElementById('mat-price').value = '';
+            document.getElementById('modal-material').classList.remove('hidden');
+        }
+
+        function editMaterial(id) {
+            if (currentRole !== 'admin') return promptRoleChange('admin');
+            const m = materialsList.find(x => x.id_material === id);
+            if (!m) return;
+            document.getElementById('mat-id').value = m.id_material;
+            document.getElementById('mat-name').value = m.nombre;
+            document.getElementById('mat-cat').value = m.categoria;
+            document.getElementById('mat-price').value = m.precio_por_kg;
+            document.getElementById('mat-icon').value = m.icon || 'fa-cube';
+            document.getElementById('modal-material').classList.remove('hidden');
+        }
+
+        function closeMaterialModal() { document.getElementById('modal-material').classList.add('hidden'); }
+
+        function saveMaterialRecord(e) {
+            e.preventDefault();
+            const id = document.getElementById('mat-id').value || 'MAT-' + String(materialsList.length + 1).padStart(2, '0');
+            const record = {
+                id_material: id,
+                nombre: document.getElementById('mat-name').value,
+                categoria: document.getElementById('mat-cat').value,
+                precio_por_kg: parseFloat(document.getElementById('mat-price').value),
+                icon: document.getElementById('mat-icon').value || 'fa-cube'
+            };
+            saveRecord('materiales', record);
+            closeMaterialModal();
+            showToast("Tarifa guardada exitosamente", "success");
+        }
+
+        // DB STUDIO INSPECTOR
+        function renderDbInspector(storeName) {
+            const thead = document.getElementById('db-inspector-head');
+            const tbody = document.getElementById('db-inspector-body');
+            thead.innerHTML = '';
+            tbody.innerHTML = '';
+
+            let items = [];
+            if (storeName === 'materiales') items = materialsList;
+            if (storeName === 'transacciones') items = transactionsList;
+            if (storeName === 'clientes_fieles') items = clientsList;
+            if (storeName === 'caja_movimientos') items = cajaMovsList;
+
+            if (items.length === 0) {
+                tbody.innerHTML = `<tr><td class="p-3 text-slate-500 italic">Tabla vacía</td></tr>`;
+                return;
+            }
+
+            const keys = Object.keys(items[0]);
+            let hRow = '<tr>';
+            keys.forEach(k => hRow += `<th class="p-2 border-b border-slate-900">${k}</th>`);
+            hRow += '</tr>';
+            thead.innerHTML = hRow;
+
+            items.forEach(item => {
+                let row = '<tr class="hover:bg-slate-900/50">';
+                keys.forEach(k => {
+                    let val = item[k];
+                    if (typeof val === 'object') val = JSON.stringify(val);
+                    row += `<td class="p-2 border-b border-slate-950 truncate max-w-xs">${val}</td>`;
+                });
+                row += '</tr>';
+                tbody.innerHTML += row;
+            });
+        }
+
+        function exportDatabaseJSON() {
+            const data = { materiales: materialsList, transacciones: transactionsList, clientes: clientsList, caja: cajaMovsList };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ecorecicla_backup_${Date.now()}.json`;
+            a.click();
+            a.remove();
+        }
+
+        function resetDatabase() {
+            if (confirm("¿Seguro que desea resetear todos los datos locales?")) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+
+        // ROLE AUTH
+        function openRoleModal() { document.getElementById('modal-role').classList.remove('hidden'); }
+        function closeRoleModal() { document.getElementById('modal-role').classList.add('hidden'); document.getElementById('role-pin').value = ''; }
+        function togglePinBox() {
+            const val = document.querySelector('input[name="target_role"]:checked').value;
+            document.getElementById('pin-box').classList.toggle('hidden', val === 'cliente');
+        }
+        function promptRoleChange(role) {
+            document.querySelectorAll('input[name="target_role"]').forEach(r => { if (r.value === role) r.checked = true; });
+            togglePinBox();
+            openRoleModal();
+        }
+        function confirmRoleSwitch() {
+            const role = document.querySelector('input[name="target_role"]:checked').value;
+            const pin = document.getElementById('role-pin').value;
+            const expectedPin = ROLES_PIN[role];
+
+            if (expectedPin !== null && pin !== expectedPin) {
+                return showToast("PIN incorrecto", "error");
+            }
+
+            currentRole = role;
+            const names = { cliente: 'Cliente', operador: 'Operador / Cajero', admin: 'Administrador' };
+            document.getElementById('current-role-name').textContent = names[role];
+            document.getElementById('admin-lock-banner').classList.toggle('hidden', role === 'admin');
+
+            closeRoleModal();
+            showToast(`Rol cambiado a ${names[role]}`, "success");
+        }
+
+        // CLIENT MODAL
+        function openClientModal() { document.getElementById('modal-client').classList.remove('hidden'); }
+        function closeClientModal() { document.getElementById('modal-client').classList.add('hidden'); }
+        function saveClientLoyalty(e) {
+            e.preventDefault();
+            const client = {
+                id_cliente: 'CLI-' + Date.now(),
+                nombre: document.getElementById('client-name').value,
+                telefono: document.getElementById('client-phone').value,
+                puntos: 10 // Bono bienvenida
+            };
+            saveRecord('clientes_fieles', client);
+            closeClientModal();
+            populateSelects();
+            showToast("Cliente registrado con éxito (+10 pts)", "success");
+        }
+
+        // TABS
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition text-slate-400 hover:text-slate-200 hover:bg-slate-900 whitespace-nowrap";
+            });
+            document.getElementById('btn-' + tabId).className = "tab-btn flex items-center gap-2 px-4 py-2.5 rounded-xl font-medium text-sm transition text-brand-400 bg-brand-500/10 border border-brand-500/30 whitespace-nowrap";
+        }
+
+        // TOASTS
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const t = document.createElement('div');
+            let bg = 'bg-slate-900 border-slate-800 text-slate-200';
+            if (type === 'success') bg = 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200';
+            if (type === 'error') bg = 'bg-rose-950/90 border-rose-500/50 text-rose-200';
+            t.className = `px-4 py-3 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition duration-300 pointer-events-auto ${bg}`;
+            t.innerHTML = `<i class="fa-solid ${type==='success'?'fa-circle-check':type==='error'?'fa-triangle-exclamation':'fa-info-circle'}"></i> ${msg}`;
+            container.appendChild(t);
+            setTimeout(() => { t.classList.add('opacity-0'); setTimeout(() => t.remove(), 300); }, 3000);
+        }
+
+        // SERVICE WORKER & PWA
+        function registerSW() {
+            if ('serviceWorker' in navigator) {
+                const sw = `
+                    self.addEventListener('install', e => self.skipWaiting());
+                    self.addEventListener('fetch', e => e.respondWith(fetch(e.request).catch(() => caches.match(e.request))));
+                `;
+                const blob = new Blob([sw], { type: 'application/javascript' });
+                navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(() => {});
+            }
+        }
+
+        window.onload = function() {
+            initIndexedDB().then(() => {
+                registerSW();
+                renderPosTicket();
+            });
+        };
+    </script>
+</body>
+</html>

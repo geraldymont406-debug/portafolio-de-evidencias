@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Concurso de Catrinas - CECYTEM Cuautitlán Izcalli</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        cempasuchil: {
+                            400: '#ff9d00',
+                            500: '#ff8800',
+                            600: '#e66b00',
+                        },
+                        papel: {
+                            purple: '#4a154b',
+                            dark: '#220826',
+                            bright: '#9b27b0',
+                            magenta: '#e91e63'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        festive: ['Fredoka', 'cursive', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/js/all.min.js"></script>
+    <!-- QRCode JS Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Manifest PWA inline definition -->
+    <link rel="manifest" id="pwa-manifest">
+
+    <style>
+        /* Papel Picado Pattern Effect */
+        .papel-picado-border {
+            background-image: radial-gradient(circle at 10px 0, transparent 8px, #ff8800 9px);
+            background-size: 20px 20px;
+            background-repeat: repeat-x;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #1a0826;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #ff8800;
+            border-radius: 4px;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(2deg); }
+        }
+        .animate-float {
+            animation: float 4s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="h-full flex flex-col font-sans custom-scroll selection:bg-cempasuchil-500 selection:text-white">
+
+    <!-- Header Banner -->
+    <header class="bg-gradient-to-r from-papel-dark via-papel-purple to-papel-dark border-b-4 border-cempasuchil-500 sticky top-0 z-40 shadow-xl">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="switchTab('home')">
+                <div class="w-10 h-10 rounded-full bg-cempasuchil-500 flex items-center justify-center text-slate-950 font-bold text-xl shadow-lg border-2 border-amber-200">
+                    <i class="fa-solid fa-skull"></i>
+                </div>
+                <div>
+                    <h1 class="font-festive text-xl md:text-2xl text-amber-300 tracking-wide leading-none">CECYTEM</h1>
+                    <p class="text-xs text-cempasuchil-400 font-medium">Cuautitlán Izcalli • Día de Muertos 2026</p>
+                </div>
+            </div>
+
+            <!-- Navigation Bar -->
+            <nav class="hidden md:flex items-center gap-2">
+                <button onclick="switchTab('home')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-white/10 flex items-center gap-2"><i class="fa-solid fa-house"></i> Inicio</button>
+                <button onclick="switchTab('bases')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-white/10 flex items-center gap-2"><i class="fa-solid fa-scroll"></i> Bases</button>
+                <button onclick="switchTab('qr-share')" class="nav-btn px-3 py-1.5 rounded-lg text-sm font-semibold transition hover:bg-white/10 flex items-center gap-2"><i class="fa-solid fa-qrcode"></i> Compartir QR</button>
+                <div id="auth-nav-container" class="flex items-center gap-2 ml-4">
+                    <!-- Dynamic Auth Buttons loaded via JS -->
+                </div>
+            </nav>
+
+            <!-- Mobile Menu Toggle -->
+            <button onclick="toggleMobileMenu()" class="md:hidden text-amber-300 text-2xl p-2 focus:outline-none">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+        </div>
+
+        <!-- Mobile Dropdown Navigation -->
+        <div id="mobile-menu" class="hidden md:hidden bg-papel-dark border-t border-purple-900/50 px-4 py-3 space-y-2">
+            <button onclick="switchTab('home'); toggleMobileMenu()" class="w-full text-left py-2 px-3 rounded hover:bg-white/10 text-amber-200 flex items-center gap-3"><i class="fa-solid fa-house"></i> Inicio</button>
+            <button onclick="switchTab('bases'); toggleMobileMenu()" class="w-full text-left py-2 px-3 rounded hover:bg-white/10 text-amber-200 flex items-center gap-3"><i class="fa-solid fa-scroll"></i> Bases del Concurso</button>
+            <button onclick="switchTab('qr-share'); toggleMobileMenu()" class="w-full text-left py-2 px-3 rounded hover:bg-white/10 text-amber-200 flex items-center gap-3"><i class="fa-solid fa-qrcode"></i> Generar / Compartir QR</button>
+            <div id="mobile-auth-nav" class="pt-2 border-t border-purple-800/40"></div>
+        </div>
+    </header>
+
+    <!-- Alert / Toast Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 space-y-2 max-w-sm w-full px-4"></div>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
+
+        <!-- SECTION: HOME -->
+        <section id="sec-home" class="tab-content space-y-8">
+            <!-- Hero Banner -->
+            <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-papel-purple via-slate-900 to-papel-dark border-2 border-cempasuchil-500/40 p-6 md:p-10 shadow-2xl">
+                <div class="absolute -right-10 -bottom-10 opacity-15 pointer-events-none">
+                    <i class="fa-solid fa-skull text-[260px] text-cempasuchil-500"></i>
+                </div>
+
+                <div class="relative z-10 max-w-3xl space-y-4">
+                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-cempasuchil-500/20 text-cempasuchil-400 border border-cempasuchil-500/40">
+                        <i class="fa-solid fa-calendar-day"></i> Concurso Tradicional Día de Muertos 2026
+                    </span>
+                    <h1 class="text-3xl md:text-5xl font-festive text-amber-300 leading-tight">
+                        Concurso de Catrinas de Cartonería
+                    </h1>
+                    <p class="text-slate-300 text-sm md:text-base leading-relaxed">
+                        Celebra nuestras tradiciones en el plantel <strong class="text-amber-200">CECYTEM Cuautitlán Izcalli</strong>. Diseña y elabora tu pieza tradicional de cartonería, sube tus evidencias y compite por los tres primeros lugares por turno.
+                    </p>
+
+                    <!-- Countdowns -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
+                        <div class="bg-black/40 backdrop-blur border border-amber-500/30 rounded-2xl p-4">
+                            <div class="text-xs text-amber-400 uppercase font-semibold tracking-wider mb-1"><i class="fa-solid fa-clock"></i> Cierre de inscripciones y evidencias</div>
+                            <div class="text-xs text-slate-400 mb-2">28 de Octubre, 2026 (Hasta 4:00 pm)</div>
+                            <div id="timer-inscription" class="font-mono text-xl font-bold text-cempasuchil-400">00d 00h 00m 00s</div>
+                        </div>
+                        <div class="bg-black/40 backdrop-blur border border-purple-500/30 rounded-2xl p-4">
+                            <div class="text-xs text-purple-300 uppercase font-semibold tracking-wider mb-1"><i class="fa-solid fa-trophy"></i> Exposición y Premiación</div>
+                            <div class="text-xs text-slate-400 mb-2">30 de Octubre, 2026</div>
+                            <div id="timer-award" class="font-mono text-xl font-bold text-purple-300">00d 00h 00m 00s</div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-3 pt-2">
+                        <button onclick="handleHeroAction()" class="px-6 py-3 rounded-xl bg-cempasuchil-500 hover:bg-cempasuchil-600 text-slate-950 font-bold shadow-lg transition flex items-center gap-2">
+                            <i class="fa-solid fa-pen-to-square"></i> Registrar Mi Equipo
+                        </button>
+                        <button onclick="switchTab('bases')" class="px-6 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-300 font-semibold border border-amber-500/30 transition flex items-center gap-2">
+                            <i class="fa-solid fa-file-lines"></i> Ver Bases Completas
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Features Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-slate-900/80 border border-purple-900/60 rounded-2xl p-5 hover:border-cempasuchil-500/50 transition">
+                    <div class="w-12 h-12 rounded-xl bg-purple-900/50 text-cempasuchil-400 flex items-center justify-center text-2xl mb-4">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                    </div>
+                    <h3 class="font-festive text-lg text-amber-200 mb-2">Acceso Institucional (.mx)</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        El registro de proyectos requiere un correo institucional con terminación <code class="text-cempasuchil-400 font-mono">.mx</code> para validar tu perfil como estudiante del CECYTEM.
+                    </p>
+                </div>
+
+                <div class="bg-slate-900/80 border border-purple-900/60 rounded-2xl p-5 hover:border-cempasuchil-500/50 transition">
+                    <div class="w-12 h-12 rounded-xl bg-purple-900/50 text-cempasuchil-400 flex items-center justify-center text-2xl mb-4">
+                        <i class="fa-solid fa-images"></i>
+                    </div>
+                    <h3 class="font-festive text-lg text-amber-200 mb-2">Subida de 10 Evidencias</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Carga hasta 10 imágenes del proceso de construcción con cartonería tradicional (papel, engrudo, estructuras de alambre) para su evaluación.
+                    </p>
+                </div>
+
+                <div class="bg-slate-900/80 border border-purple-900/60 rounded-2xl p-5 hover:border-cempasuchil-500/50 transition">
+                    <div class="w-12 h-12 rounded-xl bg-purple-900/50 text-cempasuchil-400 flex items-center justify-center text-2xl mb-4">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+                    <h3 class="font-festive text-lg text-amber-200 mb-2">Inscripción y Ficha Digital</h3>
+                    <p class="text-xs text-slate-400 leading-relaxed">
+                        Cuota de $100 MXN en Sala de Maestros (Edificio E) con docentes de Ciencias Naturales. Genera tu código de folio y QR de validación.
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: BASES -->
+        <section id="sec-bases" class="tab-content hidden space-y-6">
+            <div class="bg-slate-900 border border-amber-500/30 rounded-3xl p-6 md:p-8 space-y-6">
+                <div class="border-b border-purple-800/60 pb-4">
+                    <h2 class="font-festive text-2xl md:text-3xl text-amber-300 flex items-center gap-3">
+                        <i class="fa-solid fa-scroll text-cempasuchil-500"></i> Convocatoria y Bases Oficiales
+                    </h2>
+                    <p class="text-xs md:text-sm text-slate-400 mt-1">Concurso de Catrinas de Cartonería - CECYTEM Cuautitlán Izcalli</p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+                    <!-- Column 1 -->
+                    <div class="space-y-4">
+                        <div class="bg-slate-950 p-4 rounded-xl border border-purple-900/40">
+                            <h3 class="font-semibold text-cempasuchil-400 text-base mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-cubes"></i> Técnica y Materiales
+                            </h3>
+                            <p class="text-slate-300 text-xs leading-relaxed">
+                                Cartonería tradicional (papel, engrudo, cartón, alambre, pintura) orientada a resaltar las tradiciones mexicanas y creatividad del estudiante.
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-950 p-4 rounded-xl border border-purple-900/40">
+                            <h3 class="font-semibold text-cempasuchil-400 text-base mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-ruler-vertical"></i> Medidas del Proyecto
+                            </h3>
+                            <p class="text-slate-300 text-xs leading-relaxed">
+                                Altura mínima de <strong class="text-amber-200">50 cm</strong> y máxima de <strong class="text-amber-200">1 metro</strong>. La obra debe mantenerse estable.
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-950 p-4 rounded-xl border border-purple-900/40">
+                            <h3 class="font-semibold text-cempasuchil-400 text-base mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-tag"></i> Identificación Requerida
+                            </h3>
+                            <p class="text-slate-300 text-xs leading-relaxed">
+                                Etiqueta visible en la base con los datos del equipo: Nombre de la obra, Integrantes, Turno y Folio de Inscripción.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Column 2 -->
+                    <div class="space-y-4">
+                        <div class="bg-slate-950 p-4 rounded-xl border border-purple-900/40">
+                            <h3 class="font-semibold text-cempasuchil-400 text-base mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-users"></i> Participación e Inscripción
+                            </h3>
+                            <p class="text-slate-300 text-xs leading-relaxed">
+                                Individual o en equipos de un máximo de <strong class="text-amber-200">3 integrantes</strong>. Costo de inscripción: <strong class="text-amber-200">$100 MXN</strong> por proyecto/equipo (a pagar al entregar la pieza con docentes de Ciencias Naturales).
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-950 p-4 rounded-xl border border-purple-900/40">
+                            <h3 class="font-semibold text-cempasuchil-400 text-base mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-location-dot"></i> Entrega y Pago
+                            </h3>
+                            <p class="text-slate-300 text-xs leading-relaxed">
+                                <strong class="text-amber-200">Fecha Límite:</strong> 28 de Octubre (hasta las 4:00 pm). Límite de pago, entrega de Catrina y subida de 10 fotos de evidencia.<br>
+                                <strong class="text-amber-200">Lugar:</strong> Sala de Maestros (Edificio E).
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-950 p-4 rounded-xl border border-purple-900/40">
+                            <h3 class="font-semibold text-cempasuchil-400 text-base mb-2 flex items-center gap-2">
+                                <i class="fa-solid fa-award"></i> Premiación
+                            </h3>
+                            <p class="text-slate-300 text-xs leading-relaxed">
+                                Se premiará el 1º, 2º y 3º lugar por cada turno (<strong class="text-amber-200">Matutino y Vespertino</strong>) el día 30 de Octubre en la Exposición General.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: SHARE QR -->
+        <section id="sec-qr-share" class="tab-content hidden space-y-6 max-w-xl mx-auto">
+            <div class="bg-slate-900 border border-cempasuchil-500/40 rounded-3xl p-6 text-center space-y-4 shadow-xl">
+                <h2 class="font-festive text-2xl text-amber-300">Código QR de la Aplicación</h2>
+                <p class="text-xs text-slate-300">
+                    Escanea o comparte este código QR para ingresar directamente al portal de registro de proyectos del CECYTEM.
+                </p>
+
+                <div class="bg-white p-4 rounded-2xl inline-block shadow-inner mx-auto my-2 border-4 border-cempasuchil-500" id="qrcode-container"></div>
+
+                <p class="text-xs font-mono text-cempasuchil-400 break-all bg-slate-950 p-2.5 rounded-lg border border-purple-900/50" id="current-url-display"></p>
+
+                <div class="flex gap-2 justify-center pt-2">
+                    <button onclick="copyAppUrl()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 text-xs font-semibold border border-amber-500/30 transition flex items-center gap-2">
+                        <i class="fa-solid fa-copy"></i> Copiar Enlace
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: AUTH (LOGIN / REGISTER) -->
+        <section id="sec-auth" class="tab-content hidden max-w-md mx-auto">
+            <div class="bg-slate-900 border border-purple-800/60 rounded-3xl p-6 md:p-8 space-y-6 shadow-2xl">
+                <!-- Auth Tabs -->
+                <div class="flex rounded-xl bg-slate-950 p-1 border border-purple-900/50">
+                    <button id="auth-tab-student" onclick="toggleAuthMode('student')" class="flex-1 py-2 text-xs font-bold rounded-lg transition bg-cempasuchil-500 text-slate-950">
+                        <i class="fa-solid fa-user-graduate"></i> Estudiante (.mx)
+                    </button>
+                    <button id="auth-tab-admin" onclick="toggleAuthMode('admin')" class="flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white">
+                        <i class="fa-solid fa-user-shield"></i> Administración
+                    </button>
+                </div>
+
+                <!-- Student Login / Domain Check -->
+                <form id="form-student-auth" onsubmit="handleStudentAuth(event)" class="space-y-4">
+                    <div class="text-center space-y-1">
+                        <h2 class="font-festive text-xl text-amber-300">Acceso Estudiantes</h2>
+                        <p class="text-xs text-slate-400">Ingresa tu correo institucional registrado (.mx)</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Correo Institucional CECYTEM</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-envelope absolute left-3 top-3 text-slate-500 text-sm"></i>
+                            <input type="email" id="input-student-email" required placeholder="alumno@cecytem.edu.mx" class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-100 focus:outline-none focus:border-cempasuchil-500 transition">
+                        </div>
+                        <p class="text-[10px] text-amber-400/80 mt-1"><i class="fa-solid fa-circle-info"></i> El correo debe terminar en <strong>.mx</strong> (no se permiten dominios .com).</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Nombre Completo del Representante</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3 top-3 text-slate-500 text-sm"></i>
+                            <input type="text" id="input-student-name" required placeholder="Ej. Ana María López" class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-100 focus:outline-none focus:border-cempasuchil-500 transition">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-cempasuchil-500 hover:bg-cempasuchil-600 text-slate-950 font-bold text-sm shadow-lg transition">
+                        Ingresar al Portal
+                    </button>
+                </form>
+
+                <!-- Admin Auth -->
+                <form id="form-admin-auth" onsubmit="handleAdminAuth(event)" class="space-y-4 hidden">
+                    <div class="text-center space-y-1">
+                        <h2 class="font-festive text-xl text-amber-300">Panel Administrativo</h2>
+                        <p class="text-xs text-slate-400">Acceso exclusivo para el personal del plantel</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-medium text-slate-300 mb-1">Contraseña de Administrador</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3 top-3 text-slate-500 text-sm"></i>
+                            <input type="password" id="input-admin-pass" required placeholder="••••••••" class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2.5 pl-9 pr-3 text-sm text-slate-100 focus:outline-none focus:border-cempasuchil-500 transition">
+                        </div>
+                        <p class="text-[10px] text-slate-400 mt-1">Contraseña por defecto demo: <code class="text-cempasuchil-400">1234</code></p>
+                    </div>
+
+                    <button type="submit" class="w-full py-3 rounded-xl bg-purple-700 hover:bg-purple-600 text-white font-bold text-sm shadow-lg transition">
+                        Entrar como Administrador
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- SECTION: STUDENT DASHBOARD -->
+        <section id="sec-student-dash" class="tab-content hidden space-y-6">
+            <!-- User Status Header -->
+            <div class="bg-slate-900 border border-purple-800/60 rounded-3xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs text-cempasuchil-400 uppercase tracking-wider font-semibold">Sesión de Estudiante</span>
+                    <h2 class="text-2xl font-festive text-amber-300" id="dash-user-name">Estudiante CECYTEM</h2>
+                    <p class="text-xs text-slate-400" id="dash-user-email">correo@cecytem.edu.mx</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="logout()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-red-400 border border-red-500/20 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Project Registration / Edit Form -->
+                <div class="lg:col-span-2 bg-slate-900 border border-purple-900/60 rounded-3xl p-6 space-y-6">
+                    <div class="border-b border-purple-800/60 pb-3 flex justify-between items-center">
+                        <h3 class="font-festive text-xl text-amber-300 flex items-center gap-2">
+                            <i class="fa-solid fa-pen-ruler"></i> Registro de Proyecto
+                        </h3>
+                        <span id="badge-payment-status" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                            Pendiente de Pago ($100 MXN)
+                        </span>
+                    </div>
+
+                    <form id="form-project" onsubmit="saveProjectData(event)" class="space-y-5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Nombre de la Catrina *</label>
+                                <input type="text" id="proj-title" required placeholder="Ej. La Catrina Garbancera del Izcalli" class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-cempasuchil-500">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Turno de Trabajo *</label>
+                                <select id="proj-shift" required class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-cempasuchil-500">
+                                    <option value="Matutino">Turno Matutino</option>
+                                    <option value="Vespertino">Turno Vespertino</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Team Members (Max 3) -->
+                        <div class="space-y-3">
+                            <label class="block text-xs font-semibold text-slate-300">Integrantes del Equipo (Máximo 3 personas)</label>
+
+                            <div class="space-y-2">
+                                <input type="text" id="proj-member-1" required placeholder="Integrante 1 (Nombre Completo)" class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-cempasuchil-500">
+                                <input type="text" id="proj-member-2" placeholder="Integrante 2 (Opcional)" class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-cempasuchil-500">
+                                <input type="text" id="proj-member-3" placeholder="Integrante 3 (Opcional)" class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-cempasuchil-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Descripción de la Técnica Tradicional y Materiales</label>
+                            <textarea id="proj-desc" rows="3" placeholder="Describe cómo estructuraron el cartón, engrudo, alambre y concepto..." class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-slate-100 focus:outline-none focus:border-cempasuchil-500 custom-scroll"></textarea>
+                        </div>
+
+                        <!-- 10 Evidence Images Uploader -->
+                        <div class="space-y-2">
+                            <div class="flex justify-between items-center">
+                                <label class="block text-xs font-semibold text-slate-300">Subir Evidencias fotográficas (Hasta 10 fotos)</label>
+                                <span class="text-[10px] text-cempasuchil-400 font-mono" id="photo-counter">0 / 10 Fotos</span>
+                            </div>
+
+                            <input type="file" id="file-photo-input" accept="image/*" multiple onchange="handleFileUpload(event)" class="hidden">
+                            <button type="button" onclick="document.getElementById('file-photo-input').click()" class="w-full py-3 border-2 border-dashed border-purple-800/80 hover:border-cempasuchil-500 rounded-2xl bg-slate-950/60 transition flex items-center justify-center gap-2 text-xs text-slate-300 font-semibold">
+                                <i class="fa-solid fa-cloud-arrow-up text-cempasuchil-400 text-base"></i> Seleccionar Fotos de Evidencia
+                            </button>
+
+                            <!-- Image Thumbnails Grid -->
+                            <div id="photos-grid" class="grid grid-cols-5 gap-2 pt-2"></div>
+                        </div>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-cempasuchil-500 hover:bg-cempasuchil-600 text-slate-950 font-bold text-sm shadow-lg transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> Guardar Ficha de Proyecto
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Digital Badge / Ticket -->
+                <div class="space-y-6">
+                    <div class="bg-gradient-to-b from-papel-purple to-slate-950 border-2 border-cempasuchil-500/60 rounded-3xl p-6 text-center space-y-4 shadow-xl relative overflow-hidden">
+                        <div class="absolute top-0 left-0 right-0 h-2 papel-picado-border"></div>
+
+                        <span class="inline-block bg-cempasuchil-500 text-slate-950 text-[10px] uppercase font-bold px-3 py-0.5 rounded-full">CECYTEM Izcalli</span>
+                        <h4 class="font-festive text-xl text-amber-300">Ficha de Inscripción Digital</h4>
+
+                        <div id="badge-qr" class="bg-white p-3 rounded-xl inline-block border-2 border-amber-300"></div>
+
+                        <div class="space-y-1">
+                            <div class="text-[11px] text-slate-400">Folio Oficial de Proyecto</div>
+                            <div class="font-mono text-lg font-bold text-cempasuchil-400" id="badge-folio">CECYTEM-2026-0000</div>
+                        </div>
+
+                        <div class="bg-slate-950/80 p-3 rounded-xl text-left text-xs space-y-1 border border-purple-900/40">
+                            <div><span class="text-slate-400">Proyecto:</span> <strong id="card-proj-name" class="text-amber-200">Sin registrar</strong></div>
+                            <div><span class="text-slate-400">Turno:</span> <strong id="card-proj-shift" class="text-amber-200">N/A</strong></div>
+                            <div><span class="text-slate-400">Estatus Pago:</span> <strong id="card-proj-pay" class="text-amber-400">Pendiente</strong></div>
+                        </div>
+
+                        <p class="text-[10px] text-slate-400 italic">
+                            Muestra este folio en la Sala de Maestros (Edificio E) al realizar tu pago de $100 MXN.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: ADMIN DASHBOARD -->
+        <section id="sec-admin-dash" class="tab-content hidden space-y-6">
+            <div class="bg-slate-900 border border-purple-800/60 rounded-3xl p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                <div>
+                    <span class="text-xs text-purple-400 uppercase tracking-wider font-semibold"><i class="fa-solid fa-shield-halved"></i> Panel de Control Administrativo</span>
+                    <h2 class="text-2xl font-festive text-amber-300">Gestión del Concurso de Catrinas</h2>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="exportToCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition flex items-center gap-2">
+                        <i class="fa-solid fa-file-csv"></i> Exportar Registros (CSV)
+                    </button>
+                    <button onclick="logout()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-red-400 transition">
+                        <i class="fa-solid fa-right-from-bracket"></i> Salir
+                    </button>
+                </div>
+            </div>
+
+            <!-- Turn & Filter Stats -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-slate-900 border border-purple-900/50 p-4 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400">Total Proyectos</div>
+                        <div class="text-2xl font-bold text-amber-300 font-mono" id="stat-total">0</div>
+                    </div>
+                    <i class="fa-solid fa-cubes text-3xl text-purple-500/40"></i>
+                </div>
+                <div class="bg-slate-900 border border-purple-900/50 p-4 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400">Pagos Confirmados</div>
+                        <div class="text-2xl font-bold text-emerald-400 font-mono" id="stat-paid">0</div>
+                    </div>
+                    <i class="fa-solid fa-circle-check text-3xl text-emerald-500/40"></i>
+                </div>
+                <div class="bg-slate-900 border border-purple-900/50 p-4 rounded-2xl flex items-center justify-between">
+                    <div>
+                        <div class="text-xs text-slate-400">Evidencias Completas</div>
+                        <div class="text-2xl font-bold text-cempasuchil-400 font-mono" id="stat-evidence">0</div>
+                    </div>
+                    <i class="fa-solid fa-images text-3xl text-cempasuchil-500/40"></i>
+                </div>
+            </div>
+
+            <!-- Winners Podium Section -->
+            <div class="bg-slate-900 border border-amber-500/30 rounded-3xl p-6 space-y-4">
+                <div class="flex justify-between items-center border-b border-purple-900/50 pb-3">
+                    <h3 class="font-festive text-xl text-amber-300 flex items-center gap-2">
+                        <i class="fa-solid fa-trophy text-cempasuchil-400"></i> Tabla de Ganadores por Turno
+                    </h3>
+                    <button onclick="calculateWinners()" class="px-3 py-1.5 rounded-lg bg-cempasuchil-500 hover:bg-cempasuchil-600 text-slate-950 font-bold text-xs transition">
+                        Calcular Ganadores Automáticos
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Turno Matutino -->
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-purple-900/40 space-y-3">
+                        <h4 class="font-bold text-amber-300 text-sm border-b border-purple-900/50 pb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-sun text-cempasuchil-400"></i> Turno Matutino
+                        </h4>
+                        <div id="winners-matutino-list" class="space-y-2 text-xs">
+                            <div class="text-slate-500 italic text-center py-2">Sin calificaciones registradas aún</div>
+                        </div>
+                    </div>
+
+                    <!-- Turno Vespertino -->
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-purple-900/40 space-y-3">
+                        <h4 class="font-bold text-amber-300 text-sm border-b border-purple-900/50 pb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-moon text-purple-400"></i> Turno Vespertino
+                        </h4>
+                        <div id="winners-vespertino-list" class="space-y-2 text-xs">
+                            <div class="text-slate-500 italic text-center py-2">Sin calificaciones registradas aún</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Registered Teams Table -->
+            <div class="bg-slate-900 border border-purple-900/60 rounded-3xl p-6 space-y-4">
+                <h3 class="font-festive text-xl text-amber-300">Lista General de Proyectos</h3>
+
+                <div class="overflow-x-auto custom-scroll">
+                    <table class="w-full text-left text-xs text-slate-300">
+                        <thead class="bg-slate-950 text-amber-300 font-semibold border-b border-purple-900/60 uppercase text-[10px]">
+                            <tr>
+                                <th class="p-3">Folio / Catrina</th>
+                                <th class="p-3">Representante & Correo</th>
+                                <th class="p-3">Turno</th>
+                                <th class="p-3">Integrantes</th>
+                                <th class="p-3">Evidencias</th>
+                                <th class="p-3">Estatus Pago</th>
+                                <th class="p-3">Calificación Jurado</th>
+                                <th class="p-3 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-table-body" class="divide-y divide-purple-900/30">
+                            <!-- Dynamic Content -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Modal: View Evidence / Grade Project -->
+    <div id="modal-eval" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-cempasuchil-500/50 rounded-3xl max-w-3xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto custom-scroll">
+            <div class="flex justify-between items-start border-b border-purple-800/60 pb-3">
+                <div>
+                    <span class="text-[10px] text-cempasuchil-400 uppercase font-mono" id="modal-folio">CECYTEM-2026-0000</span>
+                    <h3 class="font-festive text-2xl text-amber-300" id="modal-title">Nombre de la Catrina</h3>
+                </div>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl p-1"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <!-- Evidence Gallery -->
+            <div class="space-y-2">
+                <h4 class="text-xs font-semibold text-slate-300"><i class="fa-solid fa-images text-cempasuchil-400"></i> Evidencias Subidas (Máx 10)</h4>
+                <div id="modal-gallery" class="grid grid-cols-2 sm:grid-cols-5 gap-2 bg-slate-950 p-3 rounded-2xl min-h-[100px]"></div>
+            </div>
+
+            <!-- Grading Rubric Form -->
+            <form id="form-grade" onsubmit="submitScore(event)" class="space-y-4 pt-2 border-t border-purple-800/60">
+                <h4 class="text-xs font-semibold text-amber-300"><i class="fa-solid fa-star"></i> Evaluación del Jurado</h4>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Técnica y Cartonería (0-40)</label>
+                        <input type="number" min="0" max="40" id="score-technique" required class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-amber-200">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Medidas y Estabilidad (0-30)</label>
+                        <input type="number" min="0" max="30" id="score-measure" required class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-amber-200">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] text-slate-400 mb-1">Creatividad y Acabado (0-30)</label>
+                        <input type="number" min="0" max="30" id="score-creativity" required class="w-full bg-slate-950 border border-purple-900/60 rounded-xl py-2 px-3 text-xs text-amber-200">
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl bg-slate-800 text-xs font-semibold text-slate-300">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl bg-cempasuchil-500 hover:bg-cempasuchil-600 text-slate-950 font-bold text-xs">Guardar Calificación</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-papel-dark border-t border-purple-900/50 py-6 mt-12 text-center text-xs text-slate-400">
+        <div class="max-w-7xl mx-auto px-4 space-y-2">
+            <p class="font-festive text-sm text-amber-300">CECYTEM Plantel Cuautitlán Izcalli • Concurso de Catrinas 2026</p>
+            <p>Sala de Maestros (Edificio E) • Asignatura Ciencias Naturales</p>
+            <div id="pwa-install-btn-wrapper" class="pt-2"></div>
+        </div>
+    </footer>
+
+    <!-- Application Script -->
+    <script>
+        // State Management
+        let currentUser = JSON.parse(localStorage.getItem('cecytem_user') || 'null');
+        let projects = JSON.parse(localStorage.getItem('cecytem_projects') || '[]');
+        let currentAuthMode = 'student';
+        let activeEvaluatingFolio = null;
+
+        // Initialize Mock Data if Empty
+        if (projects.length === 0) {
+            projects = [
+                {
+                    folio: 'CECYTEM-2026-8491',
+                    email: 'maria.gomez@cecytem.edu.mx',
+                    representative: 'María Gómez',
+                    title: 'La Catrina Garbancera de Izcalli',
+                    shift: 'Matutino',
+                    members: ['María Gómez', 'Juan Pérez', 'Luisa Morales'],
+                    desc: 'Elaborada con técnica de cartonería tradicional, capas de engrudo y papel periódico sobre estructura de alambre recocido.',
+                    paid: true,
+                    images: ['https://images.unsplash.com/photo-1509198397868-475647b2a1e5?auto=format&fit=crop&w=400&q=80'],
+                    scores: { technique: 38, measure: 28, creativity: 29, total: 95 }
+                },
+                {
+                    folio: 'CECYTEM-2026-3102',
+                    email: 'carlos.sanchez@cecytem.edu.mx',
+                    representative: 'Carlos Sánchez',
+                    title: 'Dama del Cempasúchil',
+                    shift: 'Vespertino',
+                    members: ['Carlos Sánchez', 'Sofía Ramírez'],
+                    desc: 'Vestido estructurado en cartón corrugado con flores de papel crepé y acabados en acrílico.',
+                    paid: true,
+                    images: ['https://images.unsplash.com/photo-1543857778-c4a1a3e0b2eb?auto=format&fit=crop&w=400&q=80'],
+                    scores: { technique: 35, measure: 25, creativity: 27, total: 87 }
+                }
+            ];
+            localStorage.setItem('cecytem_projects', JSON.stringify(projects));
+        }
+
+        // Window Init
+        window.onload = function() {
+            initApp();
+            setupCountdowns();
+            generateAppQR();
+            registerPWA();
+        };
+
+        function initApp() {
+            updateAuthNav();
+            switchTab('home');
+        }
+
+        // Tab Switching
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+
+            if (tabId === 'home') {
+                document.getElementById('sec-home').classList.remove('hidden');
+            } else if (tabId === 'bases') {
+                document.getElementById('sec-bases').classList.remove('hidden');
+            } else if (tabId === 'qr-share') {
+                document.getElementById('sec-qr-share').classList.remove('hidden');
+            } else if (tabId === 'auth') {
+                document.getElementById('sec-auth').classList.remove('hidden');
+            } else if (tabId === 'student-dash') {
+                if (!currentUser || currentUser.role !== 'student') {
+                    switchTab('auth');
+                    return;
+                }
+                loadStudentDashboard();
+                document.getElementById('sec-student-dash').classList.remove('hidden');
+            } else if (tabId === 'admin-dash') {
+                if (!currentUser || currentUser.role !== 'admin') {
+                    switchTab('auth');
+                    return;
+                }
+                loadAdminDashboard();
+                document.getElementById('sec-admin-dash').classList.remove('hidden');
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleHeroAction() {
+            if (!currentUser) {
+                switchTab('auth');
+            } else if (currentUser.role === 'student') {
+                switchTab('student-dash');
+            } else {
+                switchTab('admin-dash');
+            }
+        }
+
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        // Navigation state based on user
+        function updateAuthNav() {
+            const container = document.getElementById('auth-nav-container');
+            const mobileContainer = document.getElementById('mobile-auth-nav');
+
+            if (!currentUser) {
+                const btnHtml = `<button onclick="switchTab('auth')" class="px-4 py-1.5 rounded-xl bg-cempasuchil-500 hover:bg-cempasuchil-600 text-slate-950 font-bold text-xs shadow transition"><i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión</button>`;
+                container.innerHTML = btnHtml;
+                mobileContainer.innerHTML = btnHtml;
+            } else {
+                const isStudent = currentUser.role === 'student';
+                const targetTab = isStudent ? 'student-dash' : 'admin-dash';
+                const label = isStudent ? 'Mi Proyecto' : 'Panel Admin';
+
+                const btnHtml = `
+                    <button onclick="switchTab('${targetTab}')" class="px-3.5 py-1.5 rounded-xl bg-purple-800 hover:bg-purple-700 text-amber-200 font-semibold text-xs border border-purple-500/40 transition flex items-center gap-2">
+                        <i class="fa-solid ${isStudent ? 'fa-user-graduate' : 'fa-user-shield'}"></i> ${label}
+                    </button>
+                    <button onclick="logout()" class="p-1.5 text-slate-400 hover:text-red-400 transition" title="Cerrar Sesión">
+                        <i class="fa-solid fa-power-off"></i>
+                    </button>
+                `;
+                container.innerHTML = btnHtml;
+                mobileContainer.innerHTML = btnHtml;
+            }
+        }
+
+        // Auth Mode Toggle
+        function toggleAuthMode(mode) {
+            currentAuthMode = mode;
+            const btnStudent = document.getElementById('auth-tab-student');
+            const btnAdmin = document.getElementById('auth-tab-admin');
+            const formStudent = document.getElementById('form-student-auth');
+            const formAdmin = document.getElementById('form-admin-auth');
+
+            if (mode === 'student') {
+                btnStudent.className = "flex-1 py-2 text-xs font-bold rounded-lg transition bg-cempasuchil-500 text-slate-950";
+                btnAdmin.className = "flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white";
+                formStudent.classList.remove('hidden');
+                formAdmin.classList.add('hidden');
+            } else {
+                btnAdmin.className = "flex-1 py-2 text-xs font-bold rounded-lg transition bg-purple-700 text-white";
+                btnStudent.className = "flex-1 py-2 text-xs font-bold rounded-lg transition text-slate-400 hover:text-white";
+                formAdmin.classList.remove('hidden');
+                formStudent.classList.add('hidden');
+            }
+        }
+
+        // Student Authentication with STRICT .mx domain verification
+        function handleStudentAuth(e) {
+            e.preventDefault();
+            const email = document.getElementById('input-student-email').value.trim().toLowerCase();
+            const name = document.getElementById('input-student-name').value.trim();
+
+            // Domain Check: Must end with .mx (e.g. cecytem.edu.mx or .mx) and NOT .com
+            if (!email.endsWith('.mx') || email.endsWith('.com')) {
+                showToast("Acceso Denegado. Solo se permiten correos institucionales con terminación .mx", "error");
+                return;
+            }
+
+            currentUser = {
+                role: 'student',
+                email: email,
+                name: name
+            };
+            localStorage.setItem('cecytem_user', JSON.stringify(currentUser));
+            updateAuthNav();
+            showToast(`Bienvenido(a), ${name}`, "success");
+            switchTab('student-dash');
+        }
+
+        // Admin Auth
+        function handleAdminAuth(e) {
+            e.preventDefault();
+            const pass = document.getElementById('input-admin-pass').value;
+
+            if (pass === '1234') {
+                currentUser = {
+                    role: 'admin',
+                    name: 'Administrador CECYTEM'
+                };
+                localStorage.setItem('cecytem_user', JSON.stringify(currentUser));
+                updateAuthNav();
+                showToast("Sesión administrativa iniciada correctamente.", "success");
+                switchTab('admin-dash');
+            } else {
+                showToast("Contraseña incorrecta. Intenta con '1234'.", "error");
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('cecytem_user');
+            updateAuthNav();
+            showToast("Has cerrado sesión.", "info");
+            switchTab('home');
+        }
+
+        // Load Student Dashboard
+        function loadStudentDashboard() {
+            document.getElementById('dash-user-name').textContent = currentUser.name;
+            document.getElementById('dash-user-email').textContent = currentUser.email;
+
+            // Find or create project
+            let userProj = projects.find(p => p.email === currentUser.email);
+
+            if (!userProj) {
+                const newFolio = 'CECYTEM-2026-' + Math.floor(1000 + Math.random() * 9000);
+                userProj = {
+                    folio: newFolio,
+                    email: currentUser.email,
+                    representative: currentUser.name,
+                    title: '',
+                    shift: 'Matutino',
+                    members: [currentUser.name, '', ''],
+                    desc: '',
+                    paid: false,
+                    images: [],
+                    scores: null
+                };
+                projects.push(userProj);
+                localStorage.setItem('cecytem_projects', JSON.stringify(projects));
+            }
+
+            // Populate Form
+            document.getElementById('proj-title').value = userProj.title || '';
+            document.getElementById('proj-shift').value = userProj.shift || 'Matutino';
+            document.getElementById('proj-member-1').value = userProj.members[0] || currentUser.name;
+            document.getElementById('proj-member-2').value = userProj.members[1] || '';
+            document.getElementById('proj-member-3').value = userProj.members[2] || '';
+            document.getElementById('proj-desc').value = userProj.desc || '';
+
+            // Update Badge & Status
+            document.getElementById('badge-folio').textContent = userProj.folio;
+            document.getElementById('card-proj-name').textContent = userProj.title || 'Sin registrar';
+            document.getElementById('card-proj-shift').textContent = userProj.shift;
+
+            const badgePay = document.getElementById('badge-payment-status');
+            const cardPay = document.getElementById('card-proj-pay');
+            if (userProj.paid) {
+                badgePay.className = "px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+                badgePay.innerHTML = '<i class="fa-solid fa-circle-check"></i> Pago Confirmado ($100 MXN)';
+                cardPay.textContent = "Pagado";
+                cardPay.className = "text-emerald-400";
+            } else {
+                badgePay.className = "px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30";
+                badgePay.innerHTML = '<i class="fa-solid fa-clock"></i> Pendiente de Pago ($100 MXN)';
+                cardPay.textContent = "Pendiente";
+                cardPay.className = "text-amber-400";
+            }
+
+            renderPhotosGrid(userProj.images);
+            generateBadgeQR(userProj.folio);
+        }
+
+        // Photos Manager
+        function handleFileUpload(e) {
+            const files = Array.from(e.target.files);
+            let userProj = projects.find(p => p.email === currentUser.email);
+            if (!userProj) return;
+
+            if (userProj.images.length + files.length > 10) {
+                showToast("Máximo 10 fotos de evidencia permitidas por proyecto.", "error");
+                return;
+            }
+
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    userProj.images.push(evt.target.result);
+                    localStorage.setItem('cecytem_projects', JSON.stringify(projects));
+                    renderPhotosGrid(userProj.images);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function removePhoto(index) {
+            let userProj = projects.find(p => p.email === currentUser.email);
+            if (!userProj) return;
+            userProj.images.splice(index, 1);
+            localStorage.setItem('cecytem_projects', JSON.stringify(projects));
+            renderPhotosGrid(userProj.images);
+        }
+
+        function renderPhotosGrid(images) {
+            const grid = document.getElementById('photos-grid');
+            document.getElementById('photo-counter').textContent = `${images.length} / 10 Fotos`;
+            grid.innerHTML = '';
+
+            images.forEach((imgSrc, idx) => {
+                const div = document.createElement('div');
+                div.className = "relative group rounded-xl overflow-hidden aspect-square bg-slate-950 border border-purple-900/50";
+                div.innerHTML = `
+                    <img src="${imgSrc}" class="w-full h-full object-cover">
+                    <button type="button" onclick="removePhoto(${idx})" class="absolute top-1 right-1 bg-red-600/80 hover:bg-red-600 text-white rounded-full w-5 h-5 flex items-center justify-center text-[10px] transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function saveProjectData(e) {
+            e.preventDefault();
+            let userProj = projects.find(p => p.email === currentUser.email);
+            if (!userProj) return;
+
+            userProj.title = document.getElementById('proj-title').value.trim();
+            userProj.shift = document.getElementById('proj-shift').value;
+            userProj.members = [
+                document.getElementById('proj-member-1').value.trim(),
+                document.getElementById('proj-member-2').value.trim(),
+                document.getElementById('proj-member-3').value.trim()
+            ].filter(Boolean);
+            userProj.desc = document.getElementById('proj-desc').value.trim();
+
+            localStorage.setItem('cecytem_projects', JSON.stringify(projects));
+            showToast("Información del proyecto guardada exitosamente.", "success");
+            loadStudentDashboard();
+        }
+
+        // Load Admin Dashboard
+        function loadAdminDashboard() {
+            const total = projects.length;
+            const paid = projects.filter(p => p.paid).length;
+            const evidence = projects.filter(p => p.images && p.images.length > 0).length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-paid').textContent = paid;
+            document.getElementById('stat-evidence').textContent = evidence;
+
+            const tbody = document.getElementById('admin-table-body');
+            tbody.innerHTML = '';
+
+            projects.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-purple-950/20 transition";
+
+                const scoreText = p.scores ? `<span class="font-bold text-amber-300 font-mono text-xs">${p.scores.total} pts</span>` : `<span class="text-slate-500 italic">Sin calificar</span>`;
+
+                tr.innerHTML = `
+                    <td class="p-3">
+                        <div class="font-mono text-[10px] text-cempasuchil-400">${p.folio}</div>
+                        <div class="font-bold text-amber-200">${p.title || 'Sin Título'}</div>
+                    </td>
+                    <td class="p-3">
+                        <div>${p.representative}</div>
+                        <div class="text-[10px] text-slate-400">${p.email}</div>
+                    </td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${p.shift === 'Matutino' ? 'bg-amber-500/20 text-amber-300' : 'bg-purple-500/20 text-purple-300'}">
+                            ${p.shift}
+                        </span>
+                    </td>
+                    <td class="p-3 text-[11px]">${p.members.join(', ')}</td>
+                    <td class="p-3 font-mono">${p.images.length} / 10</td>
+                    <td class="p-3">
+                        <button onclick="togglePaymentStatus('${p.folio}')" class="px-2 py-1 rounded text-[10px] font-bold transition ${p.paid ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40' : 'bg-red-500/20 text-red-400 border border-red-500/40'}">
+                            ${p.paid ? 'PAGADO ($100)' : 'PENDIENTE'}
+                        </button>
+                    </td>
+                    <td class="p-3">${scoreText}</td>
+                    <td class="p-3 text-right">
+                        <button onclick="openEvalModal('${p.folio}')" class="px-3 py-1 rounded-lg bg-cempasuchil-500/20 hover:bg-cempasuchil-500/40 text-cempasuchil-300 font-semibold text-xs border border-cempasuchil-500/40 transition">
+                            <i class="fa-solid fa-gavel"></i> Evaluar
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            calculateWinners();
+        }
+
+        function togglePaymentStatus(folio) {
+            const proj = projects.find(p => p.folio === folio);
+            if (!proj) return;
+            proj.paid = !proj.paid;
+            localStorage.setItem('cecytem_projects', JSON.stringify(projects));
+            showToast(`Estado de pago actualizado para ${folio}`, "info");
+            loadAdminDashboard();
+        }
+
+        // Eval Modal logic
+        function openEvalModal(folio) {
+            activeEvaluatingFolio = folio;
+            const proj = projects.find(p => p.folio === folio);
+            if (!proj) return;
+
+            document.getElementById('modal-folio').textContent = proj.folio;
+            document.getElementById('modal-title').textContent = proj.title || 'Sin Título';
+
+            const gallery = document.getElementById('modal-gallery');
+            gallery.innerHTML = '';
+
+            if (proj.images.length === 0) {
+                gallery.innerHTML = `<div class="col-span-full text-center text-slate-500 py-4 text-xs italic">El equipo no ha subido fotografías de evidencia.</div>`;
+            } else {
+                proj.images.forEach(img => {
+                    const el = document.createElement('img');
+                    el.src = img;
+                    el.className = "w-full aspect-square object-cover rounded-xl border border-purple-900/40";
+                    gallery.appendChild(el);
+                });
+            }
+
+            if (proj.scores) {
+                document.getElementById('score-technique').value = proj.scores.technique;
+                document.getElementById('score-measure').value = proj.scores.measure;
+                document.getElementById('score-creativity').value = proj.scores.creativity;
+            } else {
+                document.getElementById('score-technique').value = '';
+                document.getElementById('score-measure').value = '';
+                document.getElementById('score-creativity').value = '';
+            }
+
+            document.getElementById('modal-eval').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-eval').classList.add('hidden');
+        }
+
+        function submitScore(e) {
+            e.preventDefault();
+            const proj = projects.find(p => p.folio === activeEvaluatingFolio);
+            if (!proj) return;
+
+            const t = parseInt(document.getElementById('score-technique').value) || 0;
+            const m = parseInt(document.getElementById('score-measure').value) || 0;
+            const c = parseInt(document.getElementById('score-creativity').value) || 0;
+
+            proj.scores = {
+                technique: t,
+                measure: m,
+                creativity: c,
+                total: t + m + c
+            };
+
+            localStorage.setItem('cecytem_projects', JSON.stringify(projects));
+            showToast("Calificación registrada con éxito.", "success");
+            closeModal();
+            loadAdminDashboard();
+        }
+
+        function calculateWinners() {
+            const matutino = projects
+                .filter(p => p.shift === 'Matutino' && p.scores)
+                .sort((a,b) => b.scores.total - a.scores.total);
+
+            const vespertino = projects
+                .filter(p => p.shift === 'Vespertino' && p.scores)
+                .sort((a,b) => b.scores.total - a.scores.total);
+
+            renderShiftWinners('winners-matutino-list', matutino);
+            renderShiftWinners('winners-vespertino-list', vespertino);
+        }
+
+        function renderShiftWinners(elementId, sortedList) {
+            const container = document.getElementById(elementId);
+            container.innerHTML = '';
+
+            if (sortedList.length === 0) {
+                container.innerHTML = `<div class="text-slate-500 italic text-center py-2">Sin proyectos evaluados.</div>`;
+                return;
+            }
+
+            const badges = ['🥇 1er Lugar', '🥈 2do Lugar', '🥉 3er Lugar'];
+
+            sortedList.slice(0, 3).forEach((p, idx) => {
+                const div = document.createElement('div');
+                div.className = "flex items-center justify-between p-2 rounded-xl bg-slate-900 border border-purple-900/40";
+                div.innerHTML = `
+                    <div>
+                        <div class="font-bold text-amber-300">${badges[idx]}</div>
+                        <div class="text-xs text-slate-200">${p.title || 'Sin Título'} (${p.folio})</div>
+                        <div class="text-[10px] text-slate-400">Equipo: ${p.members.join(', ')}</div>
+                    </div>
+                    <div class="font-mono text-base font-bold text-cempasuchil-400">${p.scores.total} pts</div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function exportToCSV() {
+            let csv = "Folio,Representante,Email,Titulo,Turno,Integrantes,Pago,Calificacion\n";
+            projects.forEach(p => {
+                const totalScore = p.scores ? p.scores.total : 0;
+                csv += `"${p.folio}","${p.representative}","${p.email}","${p.title || ''}","${p.shift}","${p.members.join('; ')}","${p.paid ? 'PAGADO' : 'PENDIENTE'}",${totalScore}\n`;
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.setAttribute('href', url);
+            a.setAttribute('download', `Proyectos_Catrinas_CECYTEM_2026.csv`);
+            a.click();
+            showToast("Archivo CSV generado y descargado.", "success");
+        }
+
+        // Countdowns
+        function setupCountdowns() {
+            const targetInscription = new Date('2026-10-28T16:00:00').getTime();
+            const targetAward = new Date('2026-10-30T09:00:00').getTime();
+
+            setInterval(() => {
+                const now = new Date().getTime();
+
+                const diffInsc = targetInscription - now;
+                if (diffInsc > 0) {
+                    const d = Math.floor(diffInsc / (1000 * 60 * 60 * 24));
+                    const h = Math.floor((diffInsc % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const m = Math.floor((diffInsc % (1000 * 60 * 60)) / (1000 * 60));
+                    const s = Math.floor((diffInsc % (1000 * 60)) / 1000);
+                    document.getElementById('timer-inscription').textContent = `${d}d ${h}h ${m}m ${s}s`;
+                } else {
+                    document.getElementById('timer-inscription').textContent = "CONVOCATORIA CERRADA";
+                }
+
+                const diffAward = targetAward - now;
+                if (diffAward > 0) {
+                    const d = Math.floor(diffAward / (1000 * 60 * 60 * 24));
+                    const h = Math.floor((diffAward % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                    const m = Math.floor((diffAward % (1000 * 60 * 60)) / (1000 * 60));
+                    const s = Math.floor((diffAward % (1000 * 60)) / 1000);
+                    document.getElementById('timer-award').textContent = `${d}d ${h}h ${m}m ${s}s`;
+                } else {
+                    document.getElementById('timer-award').textContent = "¡HOY ES LA EXPOSICIÓN!";
+                }
+            }, 1000);
+        }
+
+        // QR Code Generators
+        function generateAppQR() {
+            const currentUrl = window.location.href;
+            document.getElementById('current-url-display').textContent = currentUrl;
+
+            const qrContainer = document.getElementById('qrcode-container');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: currentUrl,
+                width: 180,
+                height: 180,
+                colorDark : "#1a0826",
+                colorLight : "#ffffff"
+            });
+        }
+
+        function generateBadgeQR(folio) {
+            const badgeContainer = document.getElementById('badge-qr');
+            badgeContainer.innerHTML = '';
+            new QRCode(badgeContainer, {
+                text: `CECYTEM-VALID-${folio}`,
+                width: 120,
+                height: 120,
+                colorDark : "#4a154b",
+                colorLight : "#ffffff"
+            });
+        }
+
+        function copyAppUrl() {
+            const url = window.location.href;
+            const tempInput = document.createElement("input");
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+            showToast("Enlace copiado al portapapeles.", "success");
+        }
+
+        // Toast Notification System
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            let colors = "bg-slate-900 border-purple-500 text-purple-200";
+            if (type === 'success') colors = "bg-slate-900 border-emerald-500 text-emerald-300";
+            if (type === 'error') colors = "bg-slate-900 border-red-500 text-red-300";
+
+            toast.className = `p-3.5 rounded-2xl border shadow-xl text-xs font-semibold flex items-center justify-between transition-all duration-300 transform translate-y-2 opacity-0 ${colors}`;
+            toast.innerHTML = `
+                <span>${msg}</span>
+                <button onclick="this.parentElement.remove()" class="ml-3 text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            `;
+
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // PWA Manifest and Service Worker Integration
+        function registerPWA() {
+            const manifest = {
+                "name": "Concurso Catrinas CECYTEM",
+                "short_name": "CatrinasIzcalli",
+                "start_url": ".",
+                "display": "standalone",
+                "background_color": "#220826",
+                "theme_color": "#ff8800",
+                "description": "Aplicación Oficial del Concurso de Catrinas CECYTEM Cuautitlán Izcalli 2026",
+                "icons": [
+                    {
+                        "src": "https://placehold.co/192x192/ff8800/220826?text=Catrinas",
+                        "sizes": "192x192",
+                        "type": "image/png"
+                    }
+                ]
+            };
+            const stringManifest = JSON.stringify(manifest);
+            const blob = new Blob([stringManifest], {type: 'application/json'});
+            const manifestURL = URL.createObjectURL(blob);
+            document.getElementById('pwa-manifest').setAttribute('href', manifestURL);
+
+            // Register inline dummy SW
+            if ('serviceWorker' in navigator) {
+                const swCode = `
+                    self.addEventListener('install', (e) => self.skipWaiting());
+                    self.addEventListener('activate', (e) => self.clients.claim());
+                    self.addEventListener('fetch', (e) => {
+                        e.respondWith(fetch(e.request).catch(() => new Response('Modo Offline')));
+                    });
+                `;
+                const swBlob = new Blob([swCode], {type: 'application/javascript'});
+                const swUrl = URL.createObjectURL(swBlob);
+                navigator.serviceWorker.register(swUrl).catch(err => console.log('SW register error:', err));
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-orange-50/40">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>El Rincón Casero - Sabor de Hogar & Antojitos</title>
+
+  <meta name="theme-color" content="#D35400">
+  <meta name="description" content="Cocina económica, comida corrida casera, pedidos por WhatsApp, KDS y administración AlaSQL.">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+  <!-- Tailwind CSS & AlaSQL & QRCode JS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/alasql@4.20.0/dist/alasql.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#fdf2f2', 100: '#fde8e8', 200: '#fbd0d0',
+              500: '#E67E22', 600: '#D35400', 700: '#C0392B',
+              800: '#962d22', 900: '#78241b',
+            },
+            fresh: { 500: '#27AE60', 600: '#219653' }
+          },
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+        }
+      }
+    }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+    .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f8fafc; border-radius: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #fdba74; border-radius: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #E67E22; }
+    .sql-table { border-collapse: collapse; width: 100%; font-size: 0.78rem; }
+    .sql-table th { background: #D35400; color: white; text-align: left; padding: 0.5rem; white-space: nowrap; }
+    .sql-table td { border-bottom: 1px solid #fed7aa; padding: 0.45rem 0.5rem; white-space: nowrap; }
+    .sql-table tr:nth-child(even) { background: #fff7ed; }
+    .map-didi {
+      background-color: #e5e3df;
+      background-image: radial-gradient(#b0adad 1px, transparent 0), linear-gradient(to right, #d3d1cb 2px, transparent 2px), linear-gradient(to bottom, #d3d1cb 2px, transparent 2px);
+      background-size: 24px 24px, 80px 80px, 80px 80px;
+    }
+  </style>
+</head>
+<body class="min-h-full flex flex-col text-slate-800 pb-20 md:pb-6">
+
+  <!-- BARRA DE SESIÓN Y ROL -->
+  <div class="bg-slate-900 text-white text-xs py-2 px-4 flex justify-between items-center z-50">
+    <div class="flex items-center gap-2">
+      <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+      <span id="role-indicator" class="font-bold text-amber-300">Rol Actual: CLIENTE (Público)</span>
+    </div>
+    <button onclick="openLoginModal()" class="bg-brand-600 hover:bg-brand-700 text-white font-bold px-3 py-1 rounded-lg transition text-[11px]">
+      <i class="fa-solid fa-user-lock mr-1"></i> Iniciar Sesión Empleados
+    </button>
+  </div>
+
+  <!-- HEADER PRINCIPAL -->
+  <header class="sticky top-0 z-40 bg-brand-700 text-white shadow-lg">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-brand-700 flex items-center justify-center font-black text-2xl shadow-inner border border-amber-200">
+          🍲
+        </div>
+        <div>
+          <h1 class="font-black text-xl leading-tight tracking-tight">El Rincón Casero</h1>
+          <p class="text-xs text-orange-200 font-medium">Sabor de Hogar & Antojitos Mexicanos</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="toggleCartModal()" class="relative bg-brand-800 hover:bg-brand-900 text-white px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow-sm border border-brand-600">
+          <i class="fa-solid fa-cart-shopping text-base text-amber-300"></i>
+          <span class="text-xs font-bold hidden sm:inline">Ver Pedido</span>
+          <span id="cart-badge" class="bg-amber-400 text-brand-900 font-black text-xs px-2 py-0.5 rounded-full shadow border border-amber-200">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- NAVEGACIÓN AISLADA POR ROL -->
+    <nav class="bg-brand-800/90 border-t border-brand-600/50">
+      <div class="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto custom-scrollbar">
+        <button id="nav-cliente" onclick="showPanel('cliente')" class="role-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-400 text-brand-900 shadow">
+          <i class="fa-solid fa-utensils mr-1.5"></i>Cliente / Menú
+        </button>
+        <button id="nav-cocina" onclick="showPanel('cocina')" class="role-tab hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 text-white hover:bg-white/20">
+          <i class="fa-solid fa-fire-burner mr-1.5"></i>Cocina (KDS)
+        </button>
+        <button id="nav-repartidor" onclick="showPanel('repartidor')" class="role-tab hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 text-white hover:bg-white/20">
+          <i class="fa-solid fa-motorcycle mr-1.5"></i>Repartidor (Ruta GPS)
+        </button>
+        <button id="nav-admin" onclick="showPanel('admin')" class="role-tab hidden px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white/10 text-white hover:bg-white/20">
+          <i class="fa-solid fa-chart-pie mr-1.5"></i>Administrador (SQL & QR)
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-grow w-full space-y-8">
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO CLIENTE / REGISTRO Y MENÚ CUADRADO                           -->
+    <!-- =================================================================== -->
+    <section id="panel-cliente" class="space-y-8">
+
+      <!-- MODAL DE REGISTRO INICIAL DE CLIENTE (OBLIGATORIO) -->
+      <div id="client-auth-card" class="bg-white rounded-3xl p-6 shadow-xl border border-brand-200 max-w-lg mx-auto space-y-4">
+        <div class="text-center">
+          <span class="bg-orange-100 text-brand-800 text-[10px] font-black px-3 py-1 rounded-full uppercase">Bienvenido a El Rincón Casero</span>
+          <h3 class="text-xl font-black text-slate-800 mt-1">Identifícate para ordenar</h3>
+          <p class="text-xs text-slate-500">Ingresa tu nombre y WhatsApp para enviarte tus tickets y actualizaciones.</p>
+        </div>
+        <form onsubmit="registerClient(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Nombre Completo *</label>
+            <input type="text" id="reg-name" required placeholder="Ej. María López" class="w-full text-xs p-3 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Número de WhatsApp *</label>
+            <input type="tel" id="reg-phone" required placeholder="Ej. 5512345678" class="w-full text-xs p-3 bg-slate-50 border border-slate-300 rounded-xl focus:ring-2 focus:ring-brand-500 focus:outline-none">
+          </div>
+          <button type="submit" class="w-full bg-brand-700 hover:bg-brand-800 text-white font-black py-3 rounded-xl text-xs shadow transition">
+            Continuar al Menú del Día y a la Carta
+          </button>
+        </form>
+      </div>
+
+      <!-- CONTENIDO DEL MENÚ (OCULTO HASTA REGISTRARSE) -->
+      <div id="menu-content-wrapper" class="hidden space-y-8">
+
+        <!-- Rastreador GPS DiDi para el cliente -->
+        <div id="customer-tracking-card" class="hidden bg-white rounded-3xl p-5 shadow-lg border border-amber-200 space-y-4">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <span class="bg-amber-100 text-amber-800 text-[10px] font-black px-2.5 py-1 rounded-full uppercase"><i class="fa-solid fa-location-crosshairs mr-1"></i> RASTREO EN VIVO</span>
+              <h3 class="text-lg font-black text-slate-800 mt-1" id="track-order-id">Pedido #101</h3>
+              <p class="text-xs text-slate-500" id="track-order-details">En camino a domicilio</p>
+            </div>
+            <div class="bg-orange-50 p-3 rounded-2xl border border-orange-200 text-right">
+              <p class="text-[10px] font-bold text-slate-500 uppercase">Tiempo Est. Entrega</p>
+              <p class="text-xl font-black text-brand-700">18 min</p>
+            </div>
+          </div>
+
+          <div class="relative w-full h-48 rounded-2xl map-didi overflow-hidden border border-slate-300 flex items-center justify-center p-4">
+            <div class="absolute left-10 bottom-8 flex flex-col items-center">
+              <span class="bg-brand-700 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow">El Rincón Casero</span>
+              <div class="w-8 h-8 bg-brand-600 text-white rounded-full flex items-center justify-center shadow text-sm">🍳</div>
+            </div>
+            <div class="absolute right-10 top-8 flex flex-col items-center">
+              <span class="bg-emerald-700 text-white text-[9px] font-bold px-2 py-0.5 rounded shadow">Tu Domicilio</span>
+              <div class="w-8 h-8 bg-emerald-600 text-white rounded-full flex items-center justify-center shadow text-sm">🏠</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Banner Comida del Día -->
+        <div class="bg-gradient-to-r from-brand-700 via-brand-600 to-orange-500 rounded-3xl text-white p-6 shadow-xl">
+          <div class="flex justify-between items-center mb-2">
+            <span class="inline-block bg-amber-300 text-brand-900 font-black text-xs uppercase px-3 py-1 rounded-full">
+              <i class="fa-solid fa-fire text-brand-700 mr-1"></i> Comida Corrida del Día ($90)
+            </span>
+            <span class="text-xs font-bold bg-white/20 px-3 py-1 rounded-full"><i class="fa-regular fa-clock mr-1"></i> Horario: 10:00 AM - 6:00 PM</span>
+          </div>
+          <h2 class="text-2xl font-extrabold text-white mb-1">¡Sabor casero completo de 4 tiempos!</h2>
+          <p class="text-orange-100 text-xs mb-4">Sopa + Guarnición + Platillo Principal + Agua y Postre por solo $90 MXN.</p>
+          
+          <form onsubmit="addDailyMenuToCart(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 bg-white/10 p-3 rounded-2xl backdrop-blur">
+            <select id="select-sopa" required class="bg-white text-xs p-2 rounded-xl text-slate-800">
+              <option value="">-- Sopa --</option>
+              <option value="Sopa de Fideo Casera">Sopa de Fideo</option>
+              <option value="Crema de Zanahoria">Crema de Zanahoria</option>
+            </select>
+            <select id="select-guarnicion" required class="bg-white text-xs p-2 rounded-xl text-slate-800">
+              <option value="">-- Guarnición --</option>
+              <option value="Frijoles Refritos">Frijoles Refritos</option>
+              <option value="Arroz Rojo Casero">Arroz Rojo</option>
+            </select>
+            <select id="select-platillo" required class="bg-white text-xs p-2 rounded-xl text-slate-800">
+              <option value="">-- Platillo Fuerte --</option>
+              <option value="Milanesa de Pollo">Milanesa de Pollo</option>
+              <option value="Bistec en Salsa Pasilla">Bistec en Salsa Pasilla</option>
+            </select>
+            <select id="select-aguapostre" required class="bg-white text-xs p-2 rounded-xl text-slate-800">
+              <option value="">-- Agua y Postre --</option>
+              <option value="Horchata + Flan">Horchata + Flan</option>
+              <option value="Jamaica + Gelatina">Jamaica + Gelatina</option>
+            </select>
+            <button type="submit" class="bg-amber-400 hover:bg-amber-300 text-brand-900 font-black py-2 px-3 rounded-xl text-xs transition">
+              Agregar Paquete ($90)
+            </button>
+          </form>
+        </div>
+
+        <!-- Catálogo A la Carta con Tarjetas Cuadradas -->
+        <section class="space-y-4">
+          <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3">
+            <h2 class="text-xl font-black text-slate-800">🌮 Menú A la Carta (Platillos, Antojitos, Bebidas y Postres)</h2>
+            <input type="text" id="search-input" oninput="renderMenu()" placeholder="Buscar platillos, mole, pulque..." class="pl-4 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs shadow-sm">
+          </div>
+
+          <div id="category-buttons" class="flex gap-2 overflow-x-auto custom-scrollbar pb-1 text-xs font-bold"></div>
+          <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+        </section>
+
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO COCINA KDS                                                   -->
+    <!-- =================================================================== -->
+    <section id="panel-cocina" class="hidden space-y-5">
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+        <h2 class="text-xl font-black text-brand-800"><i class="fa-solid fa-fire-burner text-brand-600 mr-2"></i>Pantalla KDS de Cocina</h2>
+        <p class="text-xs text-slate-500">Comandas en tiempo real. Datos privados protegidos.</p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="bg-amber-50/60 rounded-3xl p-4 border border-amber-200/80 shadow-sm">
+          <h3 class="font-black text-amber-800 text-xs mb-3">1. PENDIENTES</h3>
+          <div id="kan-pendiente" class="space-y-3"></div>
+        </div>
+        <div class="bg-blue-50/60 rounded-3xl p-4 border border-blue-200/80 shadow-sm">
+          <h3 class="font-black text-blue-800 text-xs mb-3">2. EN COCCIÓN</h3>
+          <div id="kan-preparacion" class="space-y-3"></div>
+        </div>
+        <div class="bg-emerald-50/60 rounded-3xl p-4 border border-emerald-200/80 shadow-sm">
+          <h3 class="font-black text-emerald-800 text-xs mb-3">3. LISTO EN MOSTRADOR</h3>
+          <div id="kan-listo" class="space-y-3"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO REPARTIDOR GPS (TIPO DIDI)                                   -->
+    <!-- =================================================================== -->
+    <section id="panel-repartidor" class="hidden space-y-5">
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+        <h2 class="text-xl font-black text-brand-800"><i class="fa-solid fa-motorcycle text-brand-600 mr-2"></i>Panel de Reparto DiDi</h2>
+        <p class="text-xs text-slate-500">Rutas GPS de entrega asignadas a tu cuenta.</p>
+      </div>
+
+      <div id="driver-orders-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- MÓDULO ADMINISTRADOR (SQL, INVENTARIO, AGOTADOS Y GENERADOR QR)     -->
+    <!-- =================================================================== -->
+    <section id="panel-admin" class="hidden space-y-6">
+      <div class="bg-white p-5 rounded-3xl shadow-sm border border-slate-100">
+        <h2 class="text-xl font-black text-brand-800"><i class="fa-solid fa-chart-pie text-brand-600 mr-2"></i>Panel de Administración General</h2>
+        <p class="text-xs text-slate-500">Control total, consola AlaSQL, inventario, disponibilidad de platillos y generación de QR.</p>
+      </div>
+
+      <!-- KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-100">
+          <p class="text-xs font-bold text-slate-500">VENTAS TOTALES</p>
+          <p id="kpiVentas" class="text-xl font-black text-brand-700 mt-1">$0.00</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-100">
+          <p class="text-xs font-bold text-slate-500">TOTAL PEDIDOS</p>
+          <p id="kpiPedidos" class="text-xl font-black text-brand-700 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-100">
+          <p class="text-xs font-bold text-slate-500">TICKET PROMEDIO</p>
+          <p id="kpiTicket" class="text-xl font-black text-brand-700 mt-1">$0.00</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-100">
+          <p class="text-xs font-bold text-slate-500">INSUMOS BAJOS</p>
+          <p id="kpiStock" class="text-xl font-black text-red-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- SECCIÓN GENERADOR DE QR OFICIAL PARA IMPRIMIR -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+        <div>
+          <h3 class="font-black text-slate-800 text-sm mb-1"><i class="fa-solid fa-qrcode text-brand-600 mr-2"></i>Código QR Oficial del Restaurante</h3>
+          <p class="text-xs text-slate-500">Genera e imprime este código QR para colocarlo en las mesas, barra o volantes y que los clientes accedan instantáneamente a la app.</p>
+        </div>
+        <div class="flex justify-center bg-orange-50 p-4 rounded-2xl border border-orange-200">
+          <div id="admin-qr-code" class="p-2 bg-white rounded-xl shadow"></div>
+        </div>
+        <div class="text-center md:text-left space-y-2">
+          <p class="text-xs font-bold text-slate-700">Enlace enlazado:</p>
+          <input type="text" id="qr-url-input" value="https://elsazondelacocina.app" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-xl" readonly>
+          <button onclick="alert('Código QR listo para impresión comercial.')" class="bg-brand-700 text-white font-bold px-4 py-2 rounded-xl text-xs w-full">Imprimir QR</button>
+        </div>
+      </div>
+
+      <!-- GESTIÓN DE DISPONIBILIDAD (AGOTADOS / DISPONIBLES) -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+        <h3 class="font-black text-slate-800 text-sm">Control de Disponibilidad Diaria (Agotados / Disponibles)</h3>
+        <p class="text-xs text-slate-500">Activa o desactiva platillos si se terminaron en cocina por el día de hoy.</p>
+        <div id="admin-disponibilidad-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- INVENTARIO EDITABLE -->
+      <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-black text-slate-800 text-sm">Inventario de Insumos de Cocina</h3>
+          <button onclick="exportDB()" class="bg-amber-400 text-brand-900 text-xs font-bold px-3 py-1 rounded-xl">Exportar DB (JSON)</button>
+        </div>
+        <div class="overflow-auto max-h-60 custom-scrollbar">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="text-left text-slate-500 border-b border-slate-200">
+                <th class="pb-2">Ingrediente</th>
+                <th class="pb-2">Stock</th>
+                <th class="pb-2">Unidad</th>
+                <th class="pb-2">Costo Unit.</th>
+              </tr>
+            </thead>
+            <tbody id="invBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CONSOLA SQL DML/DDL ALASQL -->
+      <div class="bg-slate-900 text-white rounded-3xl p-5 shadow-xl border border-slate-800">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="font-black text-amber-400 text-sm"><i class="fa-solid fa-terminal mr-2"></i>Consola AlaSQL DML / DDL</h3>
+          <div class="flex flex-wrap gap-1.5">
+            <button onclick="runQuick('SELECT * FROM platillos')" class="bg-slate-800 text-orange-200 text-[11px] font-bold px-2 py-1 rounded">platillos</button>
+            <button onclick="runQuick('SELECT * FROM pedidos')" class="bg-slate-800 text-orange-200 text-[11px] font-bold px-2 py-1 rounded">pedidos</button>
+            <button onclick="runQuick('SELECT * FROM inventario')" class="bg-slate-800 text-orange-200 text-[11px] font-bold px-2 py-1 rounded">inventario</button>
+          </div>
+        </div>
+        <textarea id="sqlInput" rows="3" class="w-full bg-slate-950 text-amber-200 font-mono text-xs p-3 rounded-2xl border border-slate-700 outline-none focus:border-amber-400"></textarea>
+        <div class="mt-2">
+          <button onclick="runSQL()" class="bg-amber-400 text-brand-900 font-black px-4 py-2 rounded-xl text-xs">Ejecutar SQL</button>
+        </div>
+        <div id="sqlResult" class="mt-3 overflow-auto max-h-48 custom-scrollbar"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL DE INICIO DE SESIÓN Y NIP DE EMPLEADOS -->
+  <div id="login-modal" class="fixed inset-0 bg-slate-900/80 z-50 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-3xl p-6 shadow-2xl space-y-4">
+      <div class="text-center">
+        <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-700 mx-auto flex items-center justify-center text-2xl font-black mb-2">🔐</div>
+        <h3 class="font-black text-lg text-slate-800">Acceso de Empleados</h3>
+        <p class="text-xs text-slate-500">Ingresa tu NIP para cambiar de rol</p>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Cocinero (NIP: 2024)</label>
+          <div class="flex gap-2">
+            <input type="password" id="pin-cocina" placeholder="NIP Cocina" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-xl">
+            <button onclick="loginAs('cocina')" class="bg-brand-700 text-white font-bold px-3 rounded-xl text-xs">Entrar</button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Repartidor (NIP: 3030)</label>
+          <div class="flex gap-2">
+            <input type="password" id="pin-repartidor" placeholder="NIP Repartidor" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-xl">
+            <button onclick="loginAs('repartidor')" class="bg-brand-700 text-white font-bold px-3 rounded-xl text-xs">Entrar</button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-slate-100">
+          <label class="block text-xs font-bold text-slate-700 mb-1">Administrador (NIP: 1234)</label>
+          <div class="flex gap-2">
+            <input type="password" id="pin-admin" placeholder="NIP Admin" class="w-full text-xs p-2 bg-slate-50 border border-slate-300 rounded-xl">
+            <button onclick="loginAs('admin')" class="bg-brand-700 text-white font-bold px-3 rounded-xl text-xs">Entrar</button>
+          </div>
+        </div>
+      </div>
+      
+      <button onclick="closeLoginModal()" class="w-full text-center text-xs text-slate-400 hover:underline pt-2">Cerrar</button>
+    </div>
+  </div>
+
+  <!-- MODAL CARRITO / CHECKOUT -->
+  <div id="cart-modal" class="fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-sm hidden flex justify-end">
+    <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl">
+      <div class="p-4 bg-brand-700 text-white flex items-center justify-between shadow">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-basket-shopping text-xl text-amber-300"></i>
+          <div>
+            <h3 class="font-extrabold text-base leading-tight">Tu Pedido</h3>
+            <p class="text-xs text-orange-200">Envío automático a cocina y WhatsApp</p>
+          </div>
+        </div>
+        <button onclick="toggleCartModal()" class="w-8 h-8 rounded-full bg-brand-800 text-amber-100"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div id="cart-items-container" class="flex-grow p-4 overflow-y-auto custom-scrollbar space-y-3">
+        <div id="cart-empty-state" class="text-center py-16 text-slate-400">
+          <div class="text-5xl mb-3 opacity-60">🛒</div>
+          <p class="text-sm font-bold text-slate-600">Tu carrito está vacío</p>
+        </div>
+      </div>
+
+      <div id="cart-checkout-section" class="p-4 bg-slate-50 border-t border-slate-200 space-y-3 max-h-[60vh] overflow-y-auto custom-scrollbar">
+        <div class="flex justify-between text-slate-900 font-black text-base">
+          <span>TOTAL:</span>
+          <span id="cart-total-price" class="text-brand-700">$0.00 MXN</span>
+        </div>
+
+        <input type="text" id="customer-address" placeholder="Dirección completa de entrega *" class="w-full text-xs p-2.5 bg-white border border-slate-300 rounded-xl">
+
+        <button onclick="processOrderAndWhatsApp()" class="w-full bg-fresh-600 hover:bg-fresh-700 text-white font-black py-3 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
+          <i class="fa-brands fa-whatsapp text-lg"></i> Confirmar y Enviar Ticket por WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICACIÓN -->
+  <div id="toast" class="fixed bottom-6 right-4 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl z-50 text-xs flex items-center gap-2 transform translate-y-20 opacity-0 transition-all duration-300">
+    <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+    <span id="toast-message">Notificación</span>
+  </div>
+
+  <!-- LÓGICA JAVASCRIPT & ALASQL -->
+  <script>
+    const WHATSAPP_STORE = "525582441124";
+    let currentRole = 'cliente';
+    let clientInfo = { name: '', phone: '' };
+    let cart = [];
+    let activeCategory = 'Todos';
+
+    // Inicializar AlaSQL DB
+    alasql('CREATE DATABASE IF NOT EXISTS rincon_db; USE rincon_db;');
+    alasql(`CREATE TABLE IF NOT EXISTS platillos (id INT, nombre STRING, categoria STRING, precio MONEY, descripcion STRING, imagen STRING, disponible INT)`);
+    alasql(`CREATE TABLE IF NOT EXISTS pedidos (id INT, cliente STRING, telefono STRING, direccion STRING, total MONEY, estado STRING, detalle_json STRING)`);
+    alasql(`CREATE TABLE IF NOT EXISTS inventario (ingrediente STRING, stock INT, unidad STRING, costo MONEY)`);
+
+    const SEED_PLATILLOS = [
+      { id: 1, nombre: 'Mole Poblano con Pollo', categoria: 'Platillos', precio: 110, descripcion: 'Pieza de pollo bañada en mole artesanal con ajonjolí.', imagen: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 2, nombre: 'Chiles en Nogada Auténticos', categoria: 'Platillos', precio: 145, descripcion: 'Relleno de picadillo con crema de nuez y granada.', imagen: 'https://images.unsplash.com/photo-1628838233469-fa30c9dbf7f3?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 3, nombre: 'Milanesa de Pollo Crujiente', categoria: 'Platillos', precio: 90, descripcion: 'Con arroz rojo casero, frijoles refritos y ensalada.', imagen: 'https://images.unsplash.com/photo-1632778149955-e80f8ceca2e8?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 4, nombre: 'Tacos Dorados de Pollo (4 pzas)', categoria: 'Antojitos', precio: 70, descripcion: 'Con crema fresca, queso rallado, lechuga y salsa verde.', imagen: 'https://images.unsplash.com/photo-1565299585323-38d6b0865b47?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 5, nombre: 'Gorditas de Chicharrón (2 pzas)', categoria: 'Antojitos', precio: 60, descripcion: 'Masa de maíz criollo rellena de chicharrón prensado.', imagen: 'https://images.unsplash.com/photo-1541544741938-0af808871cc0?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 6, nombre: 'Pozole Rojo Tradicional', categoria: 'Caldos', precio: 85, descripcion: 'Con carne de cerdo, maíz cacahuazintle, lechuga y rábanos.', imagen: 'https://images.unsplash.com/photo-1547592166-23ac45744acd?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 7, nombre: 'Pulque Curado de Guayaba (1L)', categoria: 'Bebidas', precio: 65, descripcion: 'Pulque 100% artesanal curado con guayaba fresca.', imagen: 'https://images.unsplash.com/photo-1544145945-f90425340c7e?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 8, nombre: 'Agua de Horchata de Arroz (1L)', categoria: 'Bebidas', precio: 35, descripcion: 'Horchata artesanal preparada con canela.', imagen: 'https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 9, nombre: 'Flan Napolitano Casero', categoria: 'Postres', precio: 35, descripcion: 'Rebanada cremosa bañada en caramelo suave.', imagen: 'https://images.unsplash.com/photo-1528975604071-b4dc52a2d18c?auto=format&fit=crop&w=500&q=80', disponible: 1 },
+      { id: 10, nombre: 'Churros con Cajeta (5 pzas)', categoria: 'Postres', precio: 45, descripcion: 'Espolvoreados con azúcar y canela, con cajeta.', imagen: 'https://images.unsplash.com/photo-1551024506-0bccd828d307?auto=format&fit=crop&w=500&q=80', disponible: 1 }
+    ];
+
+    function seedDB() {
+      if (alasql('SELECT COUNT(*) AS n FROM platillos')[0].n === 0) {
+        SEED_PLATILLOS.forEach(p => alasql('INSERT INTO platillos VALUES (?,?,?,?,?,?,?)', [p.id, p.nombre, p.categoria, p.precio, p.descripcion, p.imagen, p.disponible]));
+        
+        const INVENTORY = [
+          ['Pechuga de Pollo', 120, 'kg', 95], ['Jitomate Bola', 150, 'kg', 28],
+          ['Maíz Nixtamalizado', 300, 'kg', 18], ['Frijol Negro', 200, 'kg', 36],
+          ['Aceite Vegetal', 80, 'L', 38]
+        ];
+        INVENTORY.forEach(i => alasql('INSERT INTO inventario VALUES (?,?,?,?)', i));
+      }
+    }
+
+    // REGISTRO CLIENTE
+    function registerClient(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value.trim();
+      const phone = document.getElementById('reg-phone').value.trim();
+      if (!name || !phone) return;
+
+      clientInfo = { name, phone };
+      document.getElementById('client-auth-card').classList.add('hidden');
+      document.getElementById('menu-content-wrapper').classList.remove('hidden');
+      showToast(`¡Bienvenido, ${name}! Ya puedes ordenar.`);
+      renderCategoryButtons();
+      renderMenu();
+    }
+
+    // LOGIN EMPLEADOS
+    function openLoginModal() { document.getElementById('login-modal').classList.remove('hidden'); }
+    function closeLoginModal() { document.getElementById('login-modal').classList.add('hidden'); }
+
+    function loginAs(role) {
+      let pinInput = '';
+      if (role === 'cocina') pinInput = document.getElementById('pin-cocina').value;
+      if (role === 'repartidor') pinInput = document.getElementById('pin-repartidor').value;
+      if (role === 'admin') pinInput = document.getElementById('pin-admin').value;
+
+      if (role === 'cocina' && pinInput !== '2024') return alert('NIP de Cocina incorrecto (2024)');
+      if (role === 'repartidor' && pinInput !== '3030') return alert('NIP de Repartidor incorrecto (3030)');
+      if (role === 'admin' && pinInput !== '1234') return alert('NIP de Administrador incorrecto (1234)');
+
+      currentRole = role;
+      document.getElementById('role-indicator').innerText = `Rol Actual: ${role.toUpperCase()}`;
+
+      document.getElementById('nav-cocina').classList.toggle('hidden', role !== 'cocina' && role !== 'admin');
+      document.getElementById('nav-repartidor').classList.toggle('hidden', role !== 'repartidor' && role !== 'admin');
+      document.getElementById('nav-admin').classList.toggle('hidden', role !== 'admin');
+
+      showPanel(role);
+      closeLoginModal();
+      showToast(`Acceso concedido a rol: ${role.toUpperCase()}`);
+    }
+
+    function showPanel(panelName) {
+      if (panelName === 'cocina' && currentRole !== 'cocina' && currentRole !== 'admin') return openLoginModal();
+      if (panelName === 'repartidor' && currentRole !== 'repartidor' && currentRole !== 'admin') return openLoginModal();
+      if (panelName === 'admin' && currentRole !== 'admin') return openLoginModal();
+
+      ['cliente', 'cocina', 'repartidor', 'admin'].forEach(p => {
+        document.getElementById('panel-' + p).classList.toggle('hidden', p !== panelName);
+      });
+
+      document.querySelectorAll('.role-tab').forEach(btn => {
+        const active = btn.id === 'nav-' + panelName;
+        btn.className = 'role-tab px-4 py-2 rounded-xl text-xs sm:text-sm font-bold ' +
+          (active ? 'bg-amber-400 text-brand-900 shadow' : 'bg-white/10 text-white hover:bg-white/20');
+      });
+
+      if (panelName === 'cocina') renderKanban();
+      if (panelName === 'repartidor') renderDriverOrders();
+      if (panelName === 'admin') {
+        renderAdmin();
+        generateAdminQR();
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // CATÁLOGO Y TARJETAS CUADRADAS
+    const CATEGORIES = ['Todos', 'Platillos', 'Antojitos', 'Caldos', 'Bebidas', 'Postres'];
+
+    function renderCategoryButtons() {
+      document.getElementById('category-buttons').innerHTML = CATEGORIES.map(cat => `
+        <button onclick="setCategory('${cat}')" class="px-4 py-2 rounded-2xl whitespace-nowrap transition ${activeCategory === cat ? 'bg-brand-700 text-white' : 'bg-white text-slate-700 border border-slate-200'}">
+          ${cat}
+        </button>
+      `).join('');
+    }
+
+    function setCategory(cat) { activeCategory = cat; renderCategoryButtons(); renderMenu(); }
+
+    function renderMenu() {
+      const grid = document.getElementById('menu-grid');
+      const searchVal = (document.getElementById('search-input').value || '').toLowerCase().trim();
+      const items = alasql('SELECT * FROM platillos');
+
+      const filtered = items.filter(item => {
+        const matchesCat = activeCategory === 'Todos' || item.categoria === activeCategory;
+        const matchesSearch = item.nombre.toLowerCase().includes(searchVal) || item.descripcion.toLowerCase().includes(searchVal);
+        return matchesCat && matchesSearch;
+      });
+
+      grid.innerHTML = filtered.map(item => `
+        <div class="bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-md transition flex flex-col justify-between ${item.disponible === 0 ? 'opacity-60' : ''}">
+          <div>
+            <div class="w-full aspect-square bg-slate-100 overflow-hidden relative">
+              <img src="${item.imagen}" alt="${item.nombre}" class="w-full h-full object-cover">
+              <span class="absolute top-3 right-3 bg-slate-900/85 text-amber-300 font-black text-xs px-2.5 py-1 rounded-xl shadow">$${item.precio}.00 MXN</span>
+              ${item.disponible === 0 ? '<span class="absolute inset-0 bg-slate-900/60 flex items-center justify-center text-white font-black text-xs uppercase tracking-widest">No disponible hoy</span>' : ''}
+            </div>
+            <div class="p-4">
+              <h3 class="font-bold text-slate-800 text-sm mb-1 line-clamp-1">${item.nombre}</h3>
+              <p class="text-xs text-slate-500 line-clamp-2">${item.descripcion}</p>
+            </div>
+          </div>
+          <div class="p-4 pt-0">
+            ${item.disponible === 1 ? `
+              <button onclick="addToCart(${item.id})" class="w-full bg-orange-100 hover:bg-brand-700 hover:text-white text-brand-800 font-black py-2 rounded-2xl text-xs transition">
+                <i class="fa-solid fa-plus mr-1"></i> Agregar al Pedido
+              </button>
+            ` : `
+              <button disabled class="w-full bg-slate-100 text-slate-400 font-bold py-2 rounded-2xl text-xs cursor-not-allowed">
+                Agotado temporalmente
+              </button>
+            `}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addToCart(id) {
+      const item = alasql('SELECT * FROM platillos WHERE id = ?', [id])[0];
+      if (!item || item.disponible === 0) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.quantity++; else cart.push({ id: item.id, title: item.nombre, price: item.precio, quantity: 1 });
+      updateCartUI();
+      showToast(`Agregado: ${item.nombre}`);
+    }
+
+    function addDailyMenuToCart(e) {
+      e.preventDefault();
+      const sopa = document.getElementById('select-sopa').value;
+      const guarnicion = document.getElementById('select-guarnicion').value;
+      const platillo = document.getElementById('select-platillo').value;
+      const aguapostre = document.getElementById('select-aguapostre').value;
+
+      cart.push({
+        id: 'pkg-' + Date.now(),
+        title: `Paquete del Día ($90): ${platillo} (${sopa}, ${guarnicion}, ${aguapostre})`,
+        price: 90,
+        quantity: 1
+      });
+
+      updateCartUI();
+      showToast('¡Paquete del Día ($90) agregado al carrito!');
+    }
+
+    function updateCartUI() {
+      const badge = document.getElementById('cart-badge');
+      const container = document.getElementById('cart-items-container');
+      const emptyState = document.getElementById('cart-empty-state');
+      const totalPriceEl = document.getElementById('cart-total-price');
+
+      const totalItems = cart.reduce((sum, i) => sum + i.quantity, 0);
+      const subtotal = cart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+
+      badge.innerText = totalItems;
+
+      if (cart.length === 0) {
+        container.innerHTML = '';
+        container.appendChild(emptyState);
+        emptyState.classList.remove('hidden');
+      } else {
+        emptyState.classList.add('hidden');
+        container.innerHTML = cart.map((item, idx) => `
+          <div class="bg-orange-50/60 p-3 rounded-2xl border border-orange-200/60 flex justify-between items-center text-xs">
+            <div>
+              <p class="font-bold text-slate-800">${item.title}</p>
+              <p class="font-bold text-brand-700">$${item.price}.00 MXN x ${item.quantity}</p>
+            </div>
+            <button onclick="cart.splice(${idx},1); updateCartUI();" class="text-slate-400 hover:text-red-500 p-1"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        `).join('');
+      }
+
+      totalPriceEl.innerText = `$${subtotal.toFixed(2)} MXN`;
+    }
+
+    function toggleCartModal() { document.getElementById('cart-modal').classList.toggle('hidden'); }
+
+    function processOrderAndWhatsApp() {
+      if (cart.length === 0) return alert('Tu carrito está vacío.');
+      const address = document.getElementById('customer-address').value.trim();
+      if (!address) return alert('Por favor escribe tu dirección de entrega.');
+
+      const total = cart.reduce((sum, i) => sum + (i.price * i.quantity), 0);
+      const orderId = alasql('SELECT COUNT(*) AS n FROM pedidos')[0].n + 101;
+
+      alasql('INSERT INTO pedidos VALUES (?,?,?,?,?,?,?)', [orderId, clientInfo.name, clientInfo.phone, address, total, 'Pendiente', JSON.stringify(cart)]);
+
+      let msg = `🧾 *TICKET DE COMPRA - EL RINCÓN CASERO* 🧾\n`;
+      msg += `-----------------------------------\n`;
+      msg += `📌 *Folio de Pedido:* #${orderId}\n`;
+      msg += `👤 *Cliente:* ${clientInfo.name}\n`;
+      msg += `📞 *Teléfono:* ${clientInfo.phone}\n`;
+      msg += `🏠 *Dirección:* ${address}\n\n`;
+      msg += `🍲 *DESGLOSE:* \n`;
+      cart.forEach(i => msg += `• ${i.quantity}x ${i.title} - $${i.price * i.quantity}.00 MXN\n`);
+      msg += `-----------------------------------\n`;
+      msg += `💵 *TOTAL PAGADO: $${total.toFixed(2)} MXN*\n\n`;
+      msg += `¡Gracias por tu compra! Tu pedido ingresó a cocina.`;
+
+      document.getElementById('customer-tracking-card').classList.remove('hidden');
+      document.getElementById('track-order-id').innerText = `Pedido #${orderId}`;
+
+      cart = [];
+      updateCartUI();
+      toggleCartModal();
+      showToast(`Pedido #${orderId} enviado a Cocina`);
+
+      window.open(`https://api.whatsapp.com/send?phone=${WHATSAPP_STORE}&text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    // KDS COCINA
+    function renderKanban() {
+      const cols = { Pendiente: 'kan-pendiente', Preparación: 'kan-preparacion', Listo: 'kan-listo' };
+      Object.values(cols).forEach(id => document.getElementById(id).innerHTML = '');
+
+      const orders = alasql('SELECT * FROM pedidos');
+
+      orders.filter(o => ['Pendiente', 'Preparación', 'Listo'].includes(o.estado)).forEach(o => {
+        const nextState = o.estado === 'Pendiente' ? 'Preparación' : o.estado === 'Preparación' ? 'Listo' : 'Entregado';
+        const items = JSON.parse(o.detalle_json || '[]');
+
+        document.getElementById(cols[o.estado]).insertAdjacentHTML('beforeend', `
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+            <div class="flex justify-between items-start">
+              <span class="font-black text-xs text-brand-700">Comanda #${o.id}</span>
+              <span class="text-[10px] font-black bg-orange-100 text-brand-800 px-2 py-0.5 rounded-full">$${o.total}.00</span>
+            </div>
+            <div class="text-[11px] text-slate-600 space-y-1">
+              ${items.map(i => `<p>• <b>${i.quantity}x</b>${i.title}</p>`).join('')}
+            </div>
+            <button onclick="setOrderStatus(${o.id}, '${nextState}')" class="w-full bg-brand-700 text-white font-bold py-2 rounded-xl text-xs">
+              ${o.estado === 'Listo' ? 'Marcar Entregado' : 'Mover a ' + nextState}
+            </button>
+          </div>
+        `);
+      });
+    }
+
+    function setOrderStatus(id, newStatus) {
+      alasql('UPDATE pedidos SET estado = ? WHERE id = ?', [newStatus, id]);
+      renderKanban();
+      renderDriverOrders();
+      renderAdmin();
+    }
+
+    // REPARTIDOR GPS
+    function renderDriverOrders() {
+      const orders = alasql("SELECT * FROM pedidos WHERE estado IN ('Listo', 'En Camino')");
+      document.getElementById('driver-orders-container').innerHTML = orders.map(o => `
+        <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-2 text-xs">
+          <p class="font-black text-sm text-brand-800">Ruta GPS DiDi Pedido #${o.id}</p>
+          <p><b>Cliente:</b> ${o.name || o.cliente} (${o.phone || o.telefono})</p>
+          <p><b>Destino:</b> ${o.direccion}</p>
+          <button onclick="setOrderStatus(${o.id}, 'Entregado')" class="w-full bg-fresh-600 text-white font-bold py-2 rounded-xl mt-2">
+            Marcar Entregado en Domicilio
+          </button>
+        </div>
+      `).join('') || `<p class="text-xs text-slate-500 col-span-full">No hay pedidos asignados a la ruta.</p>`;
+    }
+
+    // ADMIN (KPIs, INVENTARIO, AGOTADOS Y QR)
+    function renderAdmin() {
+      const orders = alasql('SELECT * FROM pedidos');
+      const sales = orders.reduce((sum, o) => sum + o.total, 0);
+      document.getElementById('kpiVentas').innerText = `$${sales.toFixed(2)} MXN`;
+      document.getElementById('kpiPedidos').innerText = orders.length;
+      document.getElementById('kpiTicket').innerText = `$${(orders.length ? sales / orders.length : 0).toFixed(2)} MXN`;
+
+      const inv = alasql('SELECT * FROM inventario');
+      document.getElementById('kpiStock').innerText = inv.filter(i => i.stock < 30).length;
+
+      document.getElementById('invBody').innerHTML = inv.map(i => `
+        <tr class="${i.stock < 30 ? 'bg-red-50 text-red-700 font-bold' : ''}">
+          <td class="py-2">${i.ingrediente}</td>
+          <td>${i.stock}</td>
+          <td>${i.unidad}</td>
+          <td>$${i.costo}.00</td>
+        </tr>
+      `).join('');
+
+      // Listado para alternar disponibilidad
+      const platillos = alasql('SELECT * FROM platillos');
+      document.getElementById('admin-disponibilidad-list').innerHTML = platillos.map(p => `
+        <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 flex items-center justify-between text-xs">
+          <span class="font-bold truncate w-32">${p.nombre}</span>
+          <button onclick="togglePlatillo(${p.id})" class="px-3 py-1.5 rounded-lg font-bold text-white ${p.disponible === 1 ? 'bg-emerald-600' : 'bg-red-600'}">
+            ${p.disponible === 1 ? 'Disponible' : 'Agotado'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function togglePlatillo(id) {
+      const current = alasql('SELECT disponible FROM platillos WHERE id = ?', [id])[0].disponible;
+      const next = current === 1 ? 0 : 1;
+      alasql('UPDATE platillos SET disponible = ? WHERE id = ?', [next, id]);
+      renderAdmin();
+      renderMenu();
+      showToast('Disponibilidad actualizada');
+    }
+
+    function generateAdminQR() {
+      document.getElementById('admin-qr-code').innerHTML = '';
+      new QRCode(document.getElementById('admin-qr-code'), {
+        text: window.location.href,
+        width: 130,
+        height: 130
+      });
+    }
+
+    function runQuick(sql) { document.getElementById('sqlInput').value = sql; runSQL(); }
+
+    function runSQL() {
+      const sql = document.getElementById('sqlInput').value.trim();
+      if (!sql) return;
+      try {
+        const res = alasql(sql);
+        const rows = Array.isArray(res) ? res : [];
+        if (!rows.length) {
+          document.getElementById('sqlResult').innerHTML = `<div class="bg-slate-950 p-2 rounded text-emerald-400 font-mono text-xs">Ejecutado correctamente.</div>`;
+        } else {
+          const cols = Object.keys(rows[0]);
+          document.getElementById('sqlResult').innerHTML = `
+            <div class="bg-white rounded p-2 overflow-auto">
+              <table class="sql-table">
+                <thead><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr></thead>
+                <tbody>${rows.map(r => `<tr>${cols.map(c => `<td>${r[c] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody>
+              </table>
+            </div>`;
+        }
+      } catch (err) {
+        document.getElementById('sqlResult').innerHTML = `<div class="bg-red-900/80 p-2 rounded text-red-200 font-mono text-xs">${err.message}</div>`;
+      }
+    }
+
+    function exportDB() {
+      const dump = { platillos: alasql('SELECT * FROM platillos'), pedidos: alasql('SELECT * FROM pedidos'), inventario: alasql('SELECT * FROM inventario') };
+      const blob = new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'rincon-casero-db.json'; a.click();
+      showToast('Base de datos AlaSQL exportada en JSON');
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').innerText = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(() => toast.classList.add('translate-y-20', 'opacity-0'), 2500);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      seedDB();
+    });
+  </script>
+</body>
+</html>
